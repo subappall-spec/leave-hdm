@@ -133,6 +133,12 @@ button:disabled{cursor:not-allowed;opacity:.55}
   <div class="row"><button type="button" class="pri" id="regSave" style="width:auto">บันทึกข้อมูล</button><button type="button" id="regCancel" hidden>ยกเลิก</button></div>
 </section>
 
+<section class="card" id="gate" hidden style="max-width:720px">
+  <h2 id="gateTitle"></h2>
+  <p id="gateText" style="margin:0"></p>
+  <div class="row"><button type="button" id="gateReload">ตรวจสถานะอีกครั้ง</button><button type="button" id="gateEdit">แก้ไขข้อมูลที่ลงทะเบียน</button></div>
+</section>
+
 <div id="app" hidden>
 <div class="grid">
 <div>
@@ -269,9 +275,9 @@ const mem={};
 const db={get(k,d){try{const v=localStorage.getItem('lvdemo_'+k);return v?JSON.parse(v):d}catch(e){return k in mem?mem[k]:d}},set(k,v){mem[k]=v;try{localStorage.setItem('lvdemo_'+k,JSON.stringify(v))}catch(e){}}};
 function mock(action,data){
   const y=Math.max(2570,new Date().getFullYear()+543)-543;
-  let emp=db.get('emp',{name:'สมใจ ตั้งใจงาน',nick:'มิ้นท์',code:'67001',pos:'กราฟิกดีไซเนอร์',dept:'การตลาด',start:'2024-05-27'});
+  let emp=db.get('emp',{name:'สมใจ ตั้งใจงาน',nick:'มิ้นท์',code:'67001',pos:'กราฟิกดีไซเนอร์',dept:'การตลาด',start:'2024-05-27',status:'ใช้งาน'});
   let L=db.get('leaves',[{id:'L70-0003',sent:y+'-06-04',type:'biz',name:'ลากิจ',from:y+'-06-04',to:y+'-06-04',time:'08:30–12:00 น.',days:3.5/8,status:'อนุมัติ'},{id:'L70-0009',sent:y+'-10-15',type:'sick',name:'ลาป่วย',from:y+'-10-15',to:y+'-10-16',time:'',days:2,status:'อนุมัติ'}]);
-  if(action==='register'){emp=data.profile;db.set('emp',emp)}
+  if(action==='register'){emp={...data.profile,status:emp.status||'ใช้งาน'};db.set('emp',emp)}
   let id;
   if(action==='submit'){const x=calc(data.form);id='L'+String(parse(x.from).getFullYear()+543).slice(-2)+'-'+pad(L.length+10).padStart(4,'0');L.push({id,sent:today,type:data.form.type,name:data.form.type==='oth'?'ลาอื่นๆ ('+data.form.otherName+')':TM[data.form.type].n,from:x.from,to:x.to,time:x.time,days:x.days,status:'รออนุมัติ'});db.set('leaves',L)}
   const used={biz:0,sick:0,vac:0,oth:0};L.forEach(l=>{if(parse(l.from)?.getFullYear()===y&&!/ไม่อนุมัติ|ยกเลิก/.test(l.status))used[l.type]+=l.days});
@@ -296,11 +302,23 @@ function apply(d){
   S.emp=d.emp;S.year=d.year||S.year;S.used=d.used||S.used;S.hist=d.history||[];
   $('who').hidden=false;$('lineName').textContent=d.lineName||'';
   if(!S.emp){showReg(false);return}
-  $('reg').hidden=true;$('app').hidden=false;$('bar').hidden=false;
+  $('reg').hidden=true;
+  const st=S.emp.status||'ใช้งาน';
+  if(st!=='ใช้งาน'){showGate(st);return}
+  $('gate').hidden=true;$('app').hidden=false;$('bar').hidden=false;
   $('pvName').textContent=S.emp.name+(S.emp.nick?' ('+S.emp.nick+')':'');
   $('pvMeta').textContent=[S.emp.pos,'แผนก'+S.emp.dept,S.emp.code?'รหัส '+S.emp.code:''].filter(Boolean).join(' · ');
   hist();update();
 }
+function showGate(st){
+  $('app').hidden=true;$('bar').hidden=true;$('reg').hidden=true;$('gate').hidden=false;
+  const wait=st==='รอ HR ยืนยัน';
+  $('gateTitle').textContent=wait?'ลงทะเบียนแล้ว รอ HR ยืนยัน':'บัญชีนี้ปิดการใช้งานแล้ว';
+  $('gateText').textContent=wait?'HR จะตรวจสอบและเปิดสิทธิ์ให้ใช้งาน เมื่อเปิดแล้วกด "ตรวจสถานะอีกครั้ง" เพื่อเริ่มแจ้งลา':'สถานะในระบบ: '+st+' หากเป็นความผิดพลาด กรุณาติดต่อ HR';
+  $('gateEdit').hidden=!wait;
+}
+$('gateReload').onclick=async()=>{$('gateReload').disabled=true;try{apply(await api('me'))}catch(e){toast(e.message)}$('gateReload').disabled=false};
+$('gateEdit').onclick=()=>showReg(true);
 function fail(e){$('err').hidden=false;$('err').textContent='เกิดข้อผิดพลาด: '+(e&&e.message||e);$('loading').hidden=true}
 
 /* ---------- ลงทะเบียน ---------- */
@@ -311,7 +329,7 @@ function showReg(edit){
   PF.forEach(([i,k])=>$(i).value=S.emp?.[k]||'');$('pName').focus();
 }
 $('profEdit').onclick=()=>showReg(true);
-$('regCancel').onclick=()=>{$('reg').hidden=true;$('app').hidden=false;$('bar').hidden=false};
+$('regCancel').onclick=()=>apply({emp:S.emp,year:S.year,used:S.used,history:S.hist,lineName:$('lineName').textContent});
 $('regSave').onclick=async()=>{
   const p={};PF.forEach(([i,k])=>p[k]=$(i).value.trim());
   if(!p.name||!p.pos||!p.dept){toast('กรอกชื่อ ตำแหน่ง และแผนกให้ครบ');return}
