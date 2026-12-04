@@ -298,10 +298,20 @@ const when=x=>x.from===x.to?th(x.from):th(x.from)+' – '+th(x.to);
 function loadScript(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(new Error('โหลด LINE SDK ไม่สำเร็จ'));document.head.appendChild(s)})}
 async function api(action,data={}){
   if(DEMO)return mock(action,data);
-  const r=await fetch(CONFIG.GAS_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action,idToken:liff.getIDToken(),...data})});
+  const idToken=liff.getIDToken();
+  if(!idToken)return relogin('LINE ไม่ส่งข้อมูลยืนยันตัวตนมา');
+  const r=await fetch(CONFIG.GAS_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action,idToken,...data})});
   const j=await r.json();
-  if(!j.ok){if(/ยืนยันตัวตน/.test(j.error)){liff.logout();liff.login({redirectUri:location.href})}throw new Error(j.error)}
+  if(!j.ok){if(/ยืนยันตัวตน/.test(j.error))return relogin(j.error);throw new Error(j.error)}
+  try{sessionStorage.removeItem('lvRelogin')}catch(e){}
   return j.data;
+}
+/* ล็อกอินใหม่ได้ครั้งเดียวต่อรอบ กันหน้าวนไม่จบ */
+function relogin(why){
+  let tried=false;try{tried=!!sessionStorage.getItem('lvRelogin');sessionStorage.setItem('lvRelogin','1')}catch(e){tried=true}
+  if(!tried&&!liff.isInClient()){liff.logout();liff.login({redirectUri:location.href});return new Promise(()=>{})}
+  try{sessionStorage.removeItem('lvRelogin')}catch(e){}
+  throw new Error(why+' กรุณาปิดหน้านี้ (กด ×) แล้วเปิดลิงก์แจ้งลาใหม่อีกครั้ง');
 }
 /* โหมดสาธิต: จำลอง Apps Script ด้วยข้อมูลในเครื่อง */
 const mem={};
