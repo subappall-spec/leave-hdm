@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ระบบแจ้งลา</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: calm internal tool, used inside LINE on phones and in a browser on computers
+   IDEA the paper leave slip (ใบลา) as a form that records itself in HR's sheet and writes its own LINE message
+   PICTURE live preview: the row that lands on the slip + the LINE bubble that gets sent
+   COLOUR white ground, ink header, amber / red / blue per leave type, LINE green only on send
+   TYPE IBM Plex Sans Thai 700 titles, 400-600 text
+   LAYOUT laptop: form left, sticky preview+send right; phone: form, preview, send, sticky summary bar */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1214);--ink:light-dark(#121619,#eef1f3);--mute:light-dark(#56616b,#9ba7b1);--rule:light-dark(#dde2e6,#2a3036);--panel:light-dark(#f4f6f7,#171b1f);--head:light-dark(#121619,#07090a);--biz:light-dark(#a86c00,#f2b640);--sick:light-dark(#cf2f36,#ff7377);--vac:light-dark(#0a5fdc,#6aa3ff);--oth:light-dark(#4b5863,#a9b4bd);--lg:#05873f;--chat:light-dark(#dfe7f2,#1a2230);--bub:light-dark(#c8f1bd,#24461f);--warn:light-dark(#fff4d6,#3a2f12);--ok:light-dark(#e3f6e9,#15301f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans Thai",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1240px;margin:0 auto;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+header{background:var(--head);color:#fff;margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 24px);padding-bottom:24px}
+header .wrap{display:flex;flex-wrap:wrap;gap:12px 32px;align-items:end;justify-content:space-between}
+h1{font-size:clamp(32px,5vw,46px);line-height:1.05;letter-spacing:-.02em;margin:0}
+header p{margin:6px 0 0;color:#c4ccd2;max-width:56ch}
+.who{display:flex;gap:10px;align-items:center;font-size:14px;color:#dfe5e9}
+.who img{width:36px;height:36px;border-radius:50%;background:#333}
+.demo{background:var(--warn);font-size:14px;padding-block:8px}
+main{padding-block:24px 120px}
+.grid{display:grid;gap:24px}
+@media(min-width:960px){.grid{grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);align-items:start}.side{position:sticky;top:16px}main{padding-bottom:48px}.bar{display:none!important}}
+.card{border:1px solid var(--rule);border-radius:14px;padding:20px;background:var(--bg)}
+.card+.card{margin-top:16px}
+h2{font-size:20px;line-height:1.2;margin:0 0 14px;display:flex;gap:10px;align-items:center}
+h2 .n{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--ink);color:var(--bg);font-size:14px;flex:none}
+label{display:block;font-size:14px;font-weight:600;margin-bottom:4px}
+.req::after{content:" *";color:var(--sick)}
+input,select,textarea{font:inherit;font-size:16px;width:100%;min-height:44px;padding:9px 12px;border:1px solid var(--rule);border-radius:10px;background:var(--bg);color:var(--ink)}
+input:disabled,select:disabled,textarea:disabled{background:var(--panel);color:var(--mute)}
+textarea{min-height:76px;resize:vertical}
+:focus-visible{outline:3px solid var(--vac);outline-offset:2px}
+.f{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr))}
+.f .full{grid-column:1/-1}
+.hint{font-size:13px;color:var(--mute);margin:6px 0 0}
+.prof{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;justify-content:space-between}
+.prof strong{font-size:18px}
+.prof span{color:var(--mute);font-size:14px}
+button{font:inherit;font-weight:600;min-height:44px;padding:10px 16px;border-radius:10px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-align:left}
+button:hover{background:var(--panel)}
+button:disabled{cursor:not-allowed;opacity:.55}
+.pri{background:var(--ink);color:var(--bg);border-color:var(--ink);width:100%}
+.pri:hover{background:var(--ink);opacity:.9}
+.types{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+@media(max-width:520px){.types{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.types button{flex-direction:column;align-items:flex-start;gap:0;padding:10px 12px;border-width:2px}
+.types small{font-weight:400;color:var(--mute);font-size:13px}
+.types button[aria-pressed=true]{border-color:var(--c);background:color-mix(in srgb,var(--c) 10%,var(--bg))}
+.types button[aria-pressed=true] span{color:var(--c)}
+.seg{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.seg button{min-height:40px;padding:8px 14px;border-radius:999px;font-weight:500}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.amt{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;margin-top:14px;padding:12px 14px;background:var(--panel);border-radius:10px}
+.amt b{font-size:24px;white-space:nowrap}
+.amt span{color:var(--mute);font-size:14px}
+.chk{display:flex;gap:10px;align-items:center;font-weight:500;min-height:44px}
+.chk input{width:22px;min-height:22px;height:22px;flex:none;accent-color:var(--ink)}
+.note{background:var(--warn);border-radius:10px;padding:10px 12px;font-size:14px;margin-top:10px}
+.okbox{background:var(--ok);border-radius:10px;padding:12px 14px;margin-bottom:12px}
+.okbox b{font-size:18px}
+.slip{font-size:13px;border-collapse:collapse;width:100%;min-width:640px;font-variant-numeric:tabular-nums}
+.slip th,.slip td{border:1px solid var(--rule);padding:6px;text-align:center;white-space:nowrap}
+.slip th{font-weight:600;background:var(--panel)}
+.slip td.on{font-weight:700;color:var(--c)}
+.slip td.why{text-align:left;white-space:normal;min-width:120px}
+.scroll{overflow-x:auto}
+.chat{background:var(--chat);border-radius:12px;padding:14px;margin-top:14px}
+.to{font-size:13px;color:var(--mute);margin:0 0 8px}
+.bub{background:var(--bub);border-radius:16px 16px 4px 16px;padding:12px 14px;margin-left:auto;max-width:92%;white-space:pre-wrap;font-size:15px;line-height:1.5;overflow-wrap:anywhere}
+.send{display:grid;gap:8px;margin-top:14px}
+.go{background:var(--lg);border-color:var(--lg);color:#fff;justify-content:space-between;width:100%}
+.go:hover{background:#046c33}
+.go .st{font-size:13px;font-weight:500;white-space:nowrap}
+.go.done{background:var(--ok);border-color:var(--lg);color:var(--ink)}
+.miss{font-size:14px;color:var(--sick);margin:10px 0 0}
+.quota{display:grid;gap:10px}
+.q{display:grid;grid-template-columns:6.5em minmax(0,1fr) max-content;gap:10px;align-items:center;font-size:14px}
+.q .t{height:10px;background:var(--panel);border-radius:5px;overflow:hidden}
+.q .t i{display:block;height:100%;background:var(--c);border-radius:5px;transition:width .3s}
+.q b{font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600}
+.hist{width:100%;border-collapse:collapse;font-size:14px}
+.hist th,.hist td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--rule);vertical-align:top}
+.hist th{font-weight:600;color:var(--mute)}
+.pill{display:inline-block;border-radius:999px;padding:1px 10px;font-size:13px;background:var(--panel);white-space:nowrap}
+.pill.a{background:var(--ok)}.pill.x{background:color-mix(in srgb,var(--sick) 15%,var(--bg))}
+.empty{color:var(--mute);font-size:14px;margin:0}
+.center{min-height:50vh;display:grid;place-items:center;text-align:center;color:var(--mute)}
+.err{background:color-mix(in srgb,var(--sick) 12%,var(--bg));border-radius:10px;padding:12px 14px;margin-bottom:16px}
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--head);color:#fff;display:flex;gap:12px;align-items:center;justify-content:space-between;padding:10px max(16px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));z-index:5}
+.bar span{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar button{background:var(--lg);border-color:var(--lg);color:#fff;flex:none}
+.toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;z-index:9;max-width:90vw}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+@media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--rule)}.stack td{border:0;padding:2px 0}}
+@media(prefers-reduced-motion:reduce){.q .t i{transition:none}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div>
+    <h1>แจ้งลา</h1>
+    <p>กรอกใบลาครั้งเดียว ระบบบันทึกเข้าใบลาของ HR ให้ แล้วส่งต่อให้ผู้จัดการ กลุ่มทีม และ LINE OA HR</p>
+  </div>
+  <div class="who" id="who" hidden><img id="pic" alt=""><span id="lineName"></span></div>
+</div></header>
+<div class="demo" id="demo" hidden><div class="wrap">โหมดสาธิต: ยังไม่ได้เชื่อม LINE และ Google Sheet ข้อมูลตัวอย่างเก็บในเครื่องนี้เท่านั้น</div></div>
+
+<main class="wrap">
+<div class="err" id="err" hidden></div>
+<div class="center" id="loading"><p>กำลังเชื่อมต่อ LINE…</p></div>
+
+<section class="card" id="reg" hidden style="max-width:720px">
+  <h2 id="regTitle">ลงทะเบียนพนักงาน (ครั้งแรกครั้งเดียว)</h2>
+  <p class="hint" style="margin:-6px 0 14px">ข้อมูลนี้ผูกกับบัญชี LINE ของคุณ เปลี่ยนเครื่องก็ไม่ต้องกรอกใหม่</p>
+  <div class="f">
+    <div><label class="req" for="pName">ชื่อ-สกุล</label><input id="pName" autocomplete="name"></div>
+    <div><label for="pNick">ชื่อเล่น</label><input id="pNick"></div>
+    <div><label for="pCode">รหัสพนักงาน</label><input id="pCode" inputmode="numeric"></div>
+    <div><label class="req" for="pPos">ตำแหน่ง</label><input id="pPos"></div>
+    <div><label class="req" for="pDept">แผนก/ฝ่าย</label><input id="pDept"></div>
+    <div><label for="pStart">วันเริ่มงาน</label><input id="pStart" type="date"></div>
+  </div>
+  <div class="row"><button type="button" class="pri" id="regSave" style="width:auto">บันทึกข้อมูล</button><button type="button" id="regCancel" hidden>ยกเลิก</button></div>
+</section>
+
+<div id="app" hidden>
+<div class="grid">
+<div>
+  <section class="card">
+    <h2><span class="n">1</span>ผู้ลา</h2>
+    <div class="prof"><div><strong id="pvName"></strong><br><span id="pvMeta"></span></div><button type="button" id="profEdit">แก้ไขข้อมูล</button></div>
+  </section>
+  <fieldset id="formSet" style="border:0;padding:0;margin:0;min-width:0">
+  <section class="card">
+    <h2><span class="n">2</span>ประเภทการลา</h2>
+    <div class="types" id="types"></div>
+    <div id="otherBox" hidden style="margin-top:12px"><label class="req" for="otherName">ระบุประเภท</label><input id="otherName" placeholder="เช่น ลาคลอด, ลาบวช, ลาไม่รับค่าจ้าง"></div>
+  </section>
+  <section class="card">
+    <h2><span class="n">3</span>วันและเวลาที่ลา</h2>
+    <div class="seg" id="modes"><button type="button" data-m="full">เต็มวัน</button><button type="button" data-m="half">ครึ่งวัน</button><button type="button" data-m="hours">รายชั่วโมง</button></div>
+    <div class="f" id="fFull">
+      <div><label class="req" for="dFrom">ตั้งแต่วันที่</label><input id="dFrom" type="date"></div>
+      <div><label class="req" for="dTo">ถึงวันที่</label><input id="dTo" type="date"></div>
+      <label class="chk full"><input type="checkbox" id="sat">นับวันเสาร์เป็นวันทำงาน</label>
+    </div>
+    <div class="f" id="fHalf" hidden>
+      <div><label class="req" for="hDate">วันที่</label><input id="hDate" type="date"></div>
+      <div><label for="hPart">ช่วง</label><select id="hPart"><option value="am">ครึ่งเช้า</option><option value="pm">ครึ่งบ่าย</option></select></div>
+    </div>
+    <div class="f" id="fHours" hidden>
+      <div class="full"><label class="req" for="tDate">วันที่</label><input id="tDate" type="date"></div>
+      <div><label class="req" for="tFrom">ตั้งแต่เวลา</label><input id="tFrom" type="time" step="300"></div>
+      <div><label class="req" for="tTo">ถึงเวลา</label><input id="tTo" type="time" step="300"></div>
+    </div>
+    <div class="amt"><b id="amt">–</b><span id="amtNote"></span></div>
+    <p class="hint">1 วัน = 8 ชม. · ครึ่งวัน = 4 ชม. · ลารายชั่วโมงหักพักเที่ยง 12:00–13:00 ให้อัตโนมัติ</p>
+  </section>
+  <section class="card">
+    <h2><span class="n">4</span>เหตุผลและรายละเอียด</h2>
+    <div class="f">
+      <div class="full"><label class="req" for="why">เหตุผลการลา</label><textarea id="why" placeholder="เช่น ไปธุระที่อำเภอ, มีไข้ ปวดหัว"></textarea></div>
+      <div id="certBox" class="full" hidden>
+        <label class="chk"><input type="checkbox" id="cert">มีใบรับรองแพทย์</label>
+        <div class="note" id="certNote" hidden>ลาป่วยตั้งแต่ 3 วันทำงานขึ้นไป ต้องแนบใบรับรองแพทย์ส่ง HR</div>
+      </div>
+      <div><label for="cover">ผู้รับงานแทน</label><input id="cover" placeholder="ไม่บังคับ"></div>
+      <div><label for="contact">ติดต่อระหว่างลา</label><input id="contact" placeholder="ไม่บังคับ" inputmode="tel"></div>
+    </div>
+    <div class="note" id="backNote" hidden>เป็นการแจ้งลาย้อนหลัง ข้อความและใบลาจะระบุว่า "แจ้งย้อนหลัง"</div>
+  </section>
+  </fieldset>
+</div>
+
+<aside class="side" id="sendCard">
+  <section class="card">
+    <div id="okBox" class="okbox" hidden><b id="okId"></b><br><span>บันทึกเข้าใบลาของ HR แล้ว ส่งต่อทาง LINE ตามขั้นตอนด้านล่าง</span></div>
+    <h2 id="pvTitle">ตรวจก่อนส่ง</h2>
+    <p class="to">บรรทัดที่จะลงในใบลา</p>
+    <div class="scroll"><table class="slip" id="slip"></table></div>
+    <div class="chat"><p class="to">ข้อความ LINE</p><div class="bub" id="bub"></div></div>
+    <div class="send" id="stepSubmit">
+      <button type="button" class="pri" id="submit">ยืนยันและบันทึกใบลา</button>
+      <p class="miss" id="miss" hidden></p>
+    </div>
+    <div class="send" id="stepSend" hidden>
+      <button type="button" class="go" id="toMgr"><span>1 ส่งหาผู้จัดการ + กลุ่มทีม</span><span class="st" id="stMgr">เลือกได้หลายแชท</span></button>
+      <button type="button" class="go" id="toHr"><span>2 ส่งเข้า LINE OA HR</span><span class="st" id="stHr"></span></button>
+      <button type="button" id="copy">คัดลอกข้อความ</button>
+      <button type="button" id="again">เริ่มใบลาใหม่</button>
+    </div>
+  </section>
+  <section class="card">
+    <h2>สิทธิ์ลาคงเหลือ ปี <span id="yr"></span></h2>
+    <div class="quota" id="quota"></div>
+    <p class="hint">นับจากใบลาในระบบ ไม่รวมใบที่ไม่อนุมัติหรือยกเลิก</p>
+  </section>
+</aside>
+</div>
+
+<section class="card" style="margin-top:24px">
+  <h2>ประวัติการลาของฉัน</h2>
+  <div class="scroll"><table class="hist stack" id="hist"></table></div>
+  <p class="empty" id="histEmpty" hidden>ยังไม่มีใบลาในระบบ</p>
+</section>
+</div>
+</main>
+
+<div class="bar" id="bar" hidden><span id="barTxt"></span><button type="button" id="barGo">ตรวจและส่ง</button></div>
+
+<script>
+{
+/* ===== ตั้งค่า: แก้ 3 บรรทัดนี้หลังทำตาม SETUP.md ===== */
+const CONFIG={
+  LIFF_ID:'2012992280-w5SHcRNB',
+  GAS_URL:'https://script.google.com/macros/s/AKfycbwV4yVya_EMIYa_MYfP4RfyWedrEFJFKnky-ebeXp6xsu5mG-NJPzKi1fWw8EREhru6Tg/exec',
+  OA_ID:'@hdm-hr'             // Basic ID ของ LINE OA HR
+};
+/* ===================================================== */
+const DEMO=!CONFIG.LIFF_ID||!CONFIG.GAS_URL;
+const $=id=>document.getElementById(id);
+const TYPES=[{k:'biz',n:'ลากิจ',q:3,c:'var(--biz)'},{k:'sick',n:'ลาป่วย',q:30,c:'var(--sick)'},{k:'vac',n:'ลาพักร้อน',q:6,c:'var(--vac)'},{k:'oth',n:'ลาอื่นๆ',q:0,c:'var(--oth)'}];
+const TM={};TYPES.forEach(t=>TM[t.k]=t);
+const MON=['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
+const pad=n=>String(n).padStart(2,'0');
+const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parse=s=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s||'');return m?new Date(+m[1],m[2]-1,+m[3]):null};
+const th=s=>{const d=typeof s==='string'?parse(s):s;return d?d.getDate()+'/'+(d.getMonth()+1)+'/'+String(d.getFullYear()+543).slice(-2):''};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const today=iso(new Date());
+let S={year:2570,type:'biz',mode:'hours',emp:null,used:{biz:0,sick:0,vac:0,oth:0},hist:[],done:null,sent:{mgr:false,hr:false},busy:false};
+
+/* ---------- คำนวณ (ตรงกับฝั่ง Apps Script) ---------- */
+function form(){return{type:S.type,otherName:$('otherName').value.trim(),mode:S.mode,dFrom:$('dFrom').value,dTo:$('dTo').value,sat:$('sat').checked,hDate:$('hDate').value,hPart:$('hPart').value,tDate:$('tDate').value,tFrom:$('tFrom').value,tTo:$('tTo').value,why:$('why').value.trim(),cert:$('cert').checked,cover:$('cover').value.trim(),contact:$('contact').value.trim()}}
+const mins=t=>{const m=/^(\d{1,2}):(\d{2})$/.exec(t||'');return m?(+m[1])*60+(+m[2]):null};
+function calc(f){
+  const r={d:0,h:0,m:0,ok:false,from:'',to:'',time:'',days:0};
+  if(f.mode==='full'){const a=parse(f.dFrom),b=parse(f.dTo);if(!a||!b||b<a)return r;let n=0;for(let d=new Date(a);d<=b;d.setDate(d.getDate()+1)){const w=d.getDay();if(w===0||(w===6&&!f.sat))continue;n++}if(n>60)return r;Object.assign(r,{d:n,ok:n>0,from:f.dFrom,to:f.dTo})}
+  else if(f.mode==='half'){if(!parse(f.hDate))return r;Object.assign(r,{h:4,ok:true,from:f.hDate,to:f.hDate,time:f.hPart==='pm'?'ครึ่งบ่าย':'ครึ่งเช้า'})}
+  else{const a=mins(f.tFrom),b=mins(f.tTo);if(!parse(f.tDate)||a==null||b==null||b<=a)return r;let t=b-a-Math.max(0,Math.min(b,780)-Math.max(a,720));const d=Math.floor(t/480);t-=d*480;Object.assign(r,{d,h:Math.floor(t/60),m:t%60,ok:true,from:f.tDate,to:f.tDate,time:f.tFrom+'–'+f.tTo+' น.'})}
+  r.days=r.d+r.h/8+r.m/480;return r;
+}
+const amtTxt=x=>[x.d?x.d+' วัน':'',x.h?x.h+' ชม.':'',x.m?x.m+' นาที':''].filter(Boolean).join(' ')||'0';
+function dhm(days){const neg=days<0;let t=Math.round(Math.abs(days)*480);const d=Math.floor(t/480);t-=d*480;const s=amtTxt({d,h:Math.floor(t/60),m:t%60});return neg?'เกิน '+s:s}
+const typeName=()=>S.type==='oth'?($('otherName').value.trim()||'ลาอื่นๆ'):TM[S.type].n;
+const when=x=>x.from===x.to?th(x.from):th(x.from)+' – '+th(x.to);
+
+/* ---------- เชื่อมต่อ ---------- */
+function loadScript(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(new Error('โหลด LINE SDK ไม่สำเร็จ'));document.head.appendChild(s)})}
+async function api(action,data={}){
+  if(DEMO)return mock(action,data);
+  const r=await fetch(CONFIG.GAS_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action,idToken:liff.getIDToken(),...data})});
+  const j=await r.json();
+  if(!j.ok){if(/ยืนยันตัวตน/.test(j.error)){liff.logout();liff.login({redirectUri:location.href})}throw new Error(j.error)}
+  return j.data;
+}
+/* โหมดสาธิต: จำลอง Apps Script ด้วยข้อมูลในเครื่อง */
+const mem={};
+const db={get(k,d){try{const v=localStorage.getItem('lvdemo_'+k);return v?JSON.parse(v):d}catch(e){return k in mem?mem[k]:d}},set(k,v){mem[k]=v;try{localStorage.setItem('lvdemo_'+k,JSON.stringify(v))}catch(e){}}};
+function mock(action,data){
+  const y=Math.max(2570,new Date().getFullYear()+543)-543;
+  let emp=db.get('emp',{name:'สมใจ ตั้งใจงาน',nick:'มิ้นท์',code:'67001',pos:'กราฟิกดีไซเนอร์',dept:'การตลาด',start:'2024-05-27'});
+  let L=db.get('leaves',[{id:'L70-0003',sent:y+'-06-04',type:'biz',name:'ลากิจ',from:y+'-06-04',to:y+'-06-04',time:'08:30–12:00 น.',days:3.5/8,status:'อนุมัติ'},{id:'L70-0009',sent:y+'-10-15',type:'sick',name:'ลาป่วย',from:y+'-10-15',to:y+'-10-16',time:'',days:2,status:'อนุมัติ'}]);
+  if(action==='register'){emp=data.profile;db.set('emp',emp)}
+  let id;
+  if(action==='submit'){const x=calc(data.form);id='L'+String(parse(x.from).getFullYear()+543).slice(-2)+'-'+pad(L.length+10).padStart(4,'0');L.push({id,sent:today,type:data.form.type,name:data.form.type==='oth'?'ลาอื่นๆ ('+data.form.otherName+')':TM[data.form.type].n,from:x.from,to:x.to,time:x.time,days:x.days,status:'รออนุมัติ'});db.set('leaves',L)}
+  const used={biz:0,sick:0,vac:0,oth:0};L.forEach(l=>{if(parse(l.from)?.getFullYear()===y&&!/ไม่อนุมัติ|ยกเลิก/.test(l.status))used[l.type]+=l.days});
+  return new Promise(ok=>setTimeout(()=>ok({id,year:y+543,lineName:'มิ้นท์ (ตัวอย่าง)',emp,used,history:L.slice().reverse().map(l=>({id:l.id,sent:th(l.sent),type:l.name,when:(l.from===l.to?th(l.from):th(l.from)+' – '+th(l.to))+(l.time?' '+l.time:''),amt:dhm(l.days),status:l.status}))}),250));
+}
+
+async function boot(){
+  try{
+    if(DEMO){$('demo').hidden=false}
+    else{
+      await loadScript('https://static.line-scdn.net/liff/edge/2/sdk.js');
+      await liff.init({liffId:CONFIG.LIFF_ID});
+      if(!liff.isLoggedIn()){liff.login({redirectUri:location.href});return}
+      const p=await liff.getProfile().catch(()=>null);
+      if(p&&p.pictureUrl){$('pic').src=p.pictureUrl}
+    }
+    apply(await api('me'));
+  }catch(e){fail(e)}
+  $('loading').hidden=true;
+}
+function apply(d){
+  S.emp=d.emp;S.year=d.year||S.year;S.used=d.used||S.used;S.hist=d.history||[];
+  $('who').hidden=false;$('lineName').textContent=d.lineName||'';
+  if(!S.emp){showReg(false);return}
+  $('reg').hidden=true;$('app').hidden=false;$('bar').hidden=false;
+  $('pvName').textContent=S.emp.name+(S.emp.nick?' ('+S.emp.nick+')':'');
+  $('pvMeta').textContent=[S.emp.pos,'แผนก'+S.emp.dept,S.emp.code?'รหัส '+S.emp.code:''].filter(Boolean).join(' · ');
+  hist();update();
+}
+function fail(e){$('err').hidden=false;$('err').textContent='เกิดข้อผิดพลาด: '+(e&&e.message||e);$('loading').hidden=true}
+
+/* ---------- ลงทะเบียน ---------- */
+const PF=[['pName','name'],['pNick','nick'],['pCode','code'],['pPos','pos'],['pDept','dept'],['pStart','start']];
+function showReg(edit){
+  $('app').hidden=true;$('bar').hidden=true;$('reg').hidden=false;$('regCancel').hidden=!edit;
+  $('regTitle').textContent=edit?'แก้ไขข้อมูลพนักงาน':'ลงทะเบียนพนักงาน (ครั้งแรกครั้งเดียว)';
+  PF.forEach(([i,k])=>$(i).value=S.emp?.[k]||'');$('pName').focus();
+}
+$('profEdit').onclick=()=>showReg(true);
+$('regCancel').onclick=()=>{$('reg').hidden=true;$('app').hidden=false;$('bar').hidden=false};
+$('regSave').onclick=async()=>{
+  const p={};PF.forEach(([i,k])=>p[k]=$(i).value.trim());
+  if(!p.name||!p.pos||!p.dept){toast('กรอกชื่อ ตำแหน่ง และแผนกให้ครบ');return}
+  $('regSave').disabled=true;
+  try{apply(await api('register',{profile:p}));toast('บันทึกข้อมูลแล้ว')}catch(e){toast(e.message)}
+  $('regSave').disabled=false;
+};
+
+/* ---------- ฟอร์ม ---------- */
+$('types').innerHTML=TYPES.map(t=>`<button type="button" data-k="${t.k}" style="--c:${t.c}"><span>${t.n}</span><small>${t.q?'สิทธิ์ '+t.q+' วัน/ปี':'ระบุเอง'}</small></button>`).join('');
+$('types').onclick=e=>{const b=e.target.closest('button');if(b&&!S.done){S.type=b.dataset.k;update()}};
+$('modes').onclick=e=>{const b=e.target.closest('button');if(b&&!S.done){S.mode=b.dataset.m;update()}};
+['tDate','dFrom','dTo','hDate'].forEach(i=>$(i).value=today);$('tFrom').value='08:30';$('tTo').value='12:00';
+if(DEMO)$('why').value='ไปธุระที่ธนาคาร';
+document.querySelectorAll('#formSet input,#formSet select,#formSet textarea').forEach(el=>el.addEventListener('input',update));
+$('dFrom').addEventListener('change',()=>{if($('dTo').value<$('dFrom').value){$('dTo').value=$('dFrom').value;update()}});
+
+function missing(f,x){const m=[];if(S.type==='oth'&&!f.otherName)m.push('ประเภทการลา');if(!x.ok)m.push(S.mode==='hours'?'เวลาเริ่ม–สิ้นสุด':'วันที่ลา');if(!f.why)m.push('เหตุผลการลา');return m}
+function message(f,x){
+  const e=S.emp,back=x.from&&x.from<today;
+  const L=['【แจ้งลา】'+typeName()+(back?' (แจ้งย้อนหลัง)':'')];
+  if(S.done)L.push('เลขที่: '+S.done.id);
+  L.push('ชื่อ: '+e.name+(e.nick?' ('+e.nick+')':'')+(e.code?' รหัส '+e.code:''),'ตำแหน่ง: '+e.pos+' | แผนก: '+e.dept,'วันที่เขียน: '+th(today),'วันที่ลา: '+when(x));
+  if(x.time)L.push('เวลา: '+x.time);
+  L.push('จำนวน: '+amtTxt(x),'เหตุผล: '+f.why);
+  if(S.type==='sick')L.push('ใบรับรองแพทย์: '+(f.cert?'มี':'ไม่มี'));
+  if(f.cover)L.push('ผู้รับงานแทน: '+f.cover);
+  if(f.contact)L.push('ติดต่อระหว่างลา: '+f.contact);
+  return L.join('\n');
+}
+function slip(f,x){
+  const d=parse(x.from);
+  const cells=['biz','sick','vac'].map(k=>['d','h','m'].map(u=>{const on=S.type===k&&x[u];return`<td class="${on?'on':''}" style="--c:${TM[k].c}">${on?x[u]:''}</td>`}).join('')).join('');
+  $('slip').innerHTML=`<thead><tr><th rowspan="2">เดือน</th><th rowspan="2">วันที่เขียน</th><th rowspan="2">วันที่ลา</th><th rowspan="2">เวลา</th><th colspan="3">ลากิจ 3 วัน</th><th colspan="3">ลาป่วย 30 วัน</th><th colspan="3">ลาพักร้อน 6 วัน</th><th rowspan="2">เหตุผล</th></tr><tr>${'<th>วัน</th><th>ชม.</th><th>นาที</th>'.repeat(3)}</tr></thead><tbody><tr><td>${d?MON[d.getMonth()]:''}</td><td>${th(today)}</td><td>${esc(x.ok?when(x):'')}</td><td>${esc(x.time)}</td>${cells}<td class="why">${esc((S.type==='oth'?typeName()+': ':'')+f.why)}</td></tr></tbody>`;
+}
+function update(){
+  if(!S.emp)return;
+  document.querySelectorAll('#types button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===S.type));
+  document.querySelectorAll('#modes button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===S.mode));
+  $('fFull').hidden=S.mode!=='full';$('fHalf').hidden=S.mode!=='half';$('fHours').hidden=S.mode!=='hours';
+  $('otherBox').hidden=S.type!=='oth';$('certBox').hidden=S.type!=='sick';
+  const f=form(),x=calc(f),t=TM[S.type];
+  $('amt').textContent=x.ok?amtTxt(x):'–';
+  const inYear=x.ok&&parse(x.from).getFullYear()+543===S.year;
+  $('amtNote').textContent=inYear&&t.q&&!S.done?'หลังลาครั้งนี้เหลือ '+dhm(t.q-S.used[S.type]-x.days):'';
+  $('certNote').hidden=!(S.type==='sick'&&S.mode==='full'&&x.d>=3);
+  $('backNote').hidden=!(x.from&&x.from<today);
+  if(!S.done)S.msg=message(f,x);
+  $('bub').textContent=S.msg;slip(f,x);
+  const miss=missing(f,x);S.ok=!miss.length;
+  $('miss').hidden=S.ok;$('miss').textContent='ยังขาด: '+miss.join(', ');
+  $('submit').disabled=S.busy;$('submit').textContent=S.busy?'กำลังบันทึก…':'ยืนยันและบันทึกใบลา';
+  $('formSet').disabled=!!S.done;
+  $('okBox').hidden=!S.done;if(S.done)$('okId').textContent='เลขที่ '+S.done.id;
+  $('pvTitle').textContent=S.done?'ส่งต่อทาง LINE':'ตรวจก่อนส่ง';
+  $('stepSubmit').hidden=!!S.done;$('stepSend').hidden=!S.done;
+  $('toMgr').classList.toggle('done',S.sent.mgr);$('toHr').classList.toggle('done',S.sent.hr);
+  $('stMgr').textContent=S.sent.mgr?'ส่งแล้ว ✓':'เลือกได้หลายแชท';
+  $('stHr').textContent=S.sent.hr?'เปิดแชทแล้ว ✓':CONFIG.OA_ID;
+  $('barTxt').textContent=S.done?'บันทึกแล้ว '+S.done.id+' · ส่งต่อทาง LINE':typeName()+' · '+(x.ok?amtTxt(x):'ยังไม่ระบุเวลา')+(S.ok?'':' · ยังกรอกไม่ครบ');
+  $('barGo').textContent=S.done?'ไปที่ปุ่มส่ง':'ตรวจและส่ง';
+  quota();
+}
+function quota(){
+  $('yr').textContent=S.year;
+  $('quota').innerHTML=TYPES.filter(t=>t.q).map(t=>{const u=S.used[t.k]||0;return`<div class="q" style="--c:${t.c}"><span>${t.n}</span><div class="t"><i style="width:${Math.min(100,u/t.q*100)}%"></i></div><b>${esc(dhm(t.q-u))}</b></div>`}).join('');
+}
+function hist(){
+  const h=S.hist;$('histEmpty').hidden=!!h.length;
+  const cls=s=>s==='อนุมัติ'?'a':/ไม่อนุมัติ|ยกเลิก/.test(s)?'x':'';
+  $('hist').innerHTML=h.length?`<thead><tr><th>เลขที่</th><th>ประเภท</th><th>วันที่ลา</th><th>จำนวน</th><th>สถานะ</th></tr></thead><tbody>${h.map(r=>`<tr><td>${esc(r.id)}</td><td>${esc(r.type)}</td><td>${esc(r.when)}</td><td>${esc(r.amt)}</td><td><span class="pill ${cls(r.status)}">${esc(r.status)}</span></td></tr>`).join('')}</tbody>`:'';
+}
+
+/* ---------- ส่ง ---------- */
+$('submit').onclick=async()=>{
+  if(!S.ok){$('miss').hidden=false;toast('กรอกข้อมูลให้ครบก่อน');return}
+  if(S.busy)return;S.busy=true;update();
+  try{const d=await api('submit',{form:form()});S.done={id:d.id};S.used=d.used;S.hist=d.history;S.busy=false;S.msg=message(form(),calc(form()));hist();update();$('sendCard').scrollIntoView({behavior:'smooth'});toast('บันทึกใบลาแล้ว')}
+  catch(e){S.busy=false;update();toast(e.message)}
+};
+function mark(w){S.sent[w]=true;update();if(!DEMO)api('mark',{id:S.done.id,which:w}).catch(()=>{})}
+$('toMgr').onclick=async()=>{
+  if(DEMO){mark('mgr');toast('โหมดสาธิต: ในแอปจริงจะเปิดหน้าเลือกแชท LINE');return}
+  try{
+    if(!liff.isApiAvailable('shareTargetPicker')){toast('อุปกรณ์นี้เปิดหน้าเลือกแชทไม่ได้ ใช้ปุ่มคัดลอกข้อความแทน');return}
+    const r=await liff.shareTargetPicker([{type:'text',text:S.msg}],{isMultiple:true});
+    if(r&&r.status==='success'){mark('mgr');toast('ส่งแล้ว')}else toast('ยกเลิกการส่ง');
+  }catch(e){toast('ส่งไม่สำเร็จ: '+e.message)}
+};
+$('toHr').onclick=()=>{
+  const url='https://line.me/R/oaMessage/'+encodeURIComponent(CONFIG.OA_ID)+'/?'+encodeURIComponent(S.msg);
+  if(DEMO){mark('hr');toast('โหมดสาธิต: ในแอปจริงจะเปิดแชท LINE OA HR พร้อมข้อความ');return}
+  liff.openWindow({url,external:false});mark('hr');
+};
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(S.msg);toast('คัดลอกข้อความแล้ว')}catch(e){toast('คัดลอกไม่ได้ ลองกดค้างที่ข้อความ')}};
+$('again').onclick=()=>{S.done=null;S.sent={mgr:false,hr:false};['why','cover','contact','otherName'].forEach(i=>$(i).value='');$('cert').checked=false;update();window.scrollTo({top:0})};
+$('barGo').onclick=()=>$('sendCard').scrollIntoView({behavior:'smooth'});
+
+let tt;function toast(s){let t=document.querySelector('.toast');if(!t){t=document.createElement('div');t.className='toast';t.setAttribute('role','status');document.body.appendChild(t)}t.textContent=s;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,2800)}
+
+boot();
+}
+</script>
+</body>
+</html>
