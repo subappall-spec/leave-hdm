@@ -126,6 +126,17 @@ button:disabled{cursor:not-allowed;opacity:.55}
 <div class="err" id="err" hidden></div>
 <div class="center" id="loading"><p>กำลังเชื่อมต่อ LINE…</p></div>
 
+<section class="card" id="claim" hidden style="max-width:720px">
+  <h2>ยืนยันตัวตน (ครั้งแรกครั้งเดียว)</h2>
+  <p class="hint" style="margin:-6px 0 14px">กรอกรหัสพนักงานและชื่อเล่นให้ตรงกับรายชื่อทีม ระบบจะผูกกับบัญชี LINE นี้ และเริ่มแจ้งลาได้ทันที</p>
+  <div class="f">
+    <div><label class="req" for="cCode">รหัสพนักงาน</label><input id="cCode" inputmode="numeric" autocomplete="off" placeholder="เช่น 67001"></div>
+    <div><label class="req" for="cNick">ชื่อเล่น</label><input id="cNick" autocomplete="off"></div>
+  </div>
+  <div class="row"><button type="button" class="pri" id="claimGo" style="width:auto">ยืนยัน</button></div>
+  <p class="hint" style="margin-top:16px">ไม่มีชื่อในรายชื่อทีม (เช่น เพิ่งเข้าใหม่)? <button type="button" class="sm" id="toReg">ลงทะเบียนเอง แล้วรอแอดมินเปิดสิทธิ์</button></p>
+</section>
+
 <section class="card" id="reg" hidden style="max-width:720px">
   <h2 id="regTitle">ลงทะเบียนพนักงาน (ครั้งแรกครั้งเดียว)</h2>
   <p class="hint" style="margin:-6px 0 14px">ข้อมูลนี้ผูกกับบัญชี LINE ของคุณ เปลี่ยนเครื่องก็ไม่ต้องกรอกใหม่</p>
@@ -137,7 +148,7 @@ button:disabled{cursor:not-allowed;opacity:.55}
     <div><label class="req" for="pDept">แผนก/ฝ่าย</label><input id="pDept"></div>
     <div><label for="pStart">วันเริ่มงาน</label><input id="pStart" type="date"></div>
   </div>
-  <div class="row"><button type="button" class="pri" id="regSave" style="width:auto">บันทึกข้อมูล</button><button type="button" id="regCancel" hidden>ยกเลิก</button></div>
+  <div class="row"><button type="button" class="pri" id="regSave" style="width:auto">บันทึกข้อมูล</button><button type="button" id="regCancel" hidden>ยกเลิก</button><button type="button" id="regBack" hidden>กลับไปยืนยันด้วยรหัสพนักงาน</button></div>
 </section>
 
 <section class="card" id="gate" hidden style="max-width:720px">
@@ -297,21 +308,34 @@ const mem={};
 const db={get(k,d){try{const v=localStorage.getItem('lvdemo_'+k);return v?JSON.parse(v):d}catch(e){return k in mem?mem[k]:d}},set(k,v){mem[k]=v;try{localStorage.setItem('lvdemo_'+k,JSON.stringify(v))}catch(e){}}};
 function mock(action,data){
   const y=Math.max(2570,new Date().getFullYear()+543)-543;
-  let emp=db.get('emp2',{uid:'me',name:'สมใจ ตั้งใจงาน',nick:'มิ้นท์',code:'67001',pos:'กราฟิกดีไซเนอร์',dept:'การตลาด',start:'2024-05-27',status:'แอดมิน'});
-  let team=db.get('team',[{uid:'u2',name:'ภูมิ ใจดี',nick:'ภูมิ',code:'67002',pos:'คอนเทนต์ครีเอเตอร์',dept:'การตลาด',status:'ใช้งาน'},{uid:'u3',name:'ฝน รักงาน',nick:'ฝน',code:'',pos:'แอดมินเพจ',dept:'การตลาด',status:'รอแอดมินยืนยัน'},{uid:'u4',name:'ต้น เคยอยู่',nick:'ต้น',code:'66010',pos:'ช่างภาพ',dept:'การตลาด',status:'ลาออก'}]);
+  let emp=db.get('emp3',null);
+  let team=db.get('team3',[{uid:'',name:'สมใจ ตั้งใจงาน',nick:'มิ้นท์',code:'67001',pos:'กราฟิกดีไซเนอร์',dept:'การตลาด',company:'HDM',start:'2024-05-27',status:'แอดมิน'},{uid:'u2',lineName:'Poom',name:'ภูมิ ใจดี',nick:'ภูมิ',code:'67002',pos:'คอนเทนต์ครีเอเตอร์',dept:'การตลาด',company:'EEP',status:'ใช้งาน'},{uid:'',name:'ฝน รักงาน',nick:'ฝน',code:'67003',pos:'แอดมินเพจ',dept:'การตลาด',company:'HDM',status:'ใช้งาน'},{uid:'u4',lineName:'Ton',name:'ต้น เคยอยู่',nick:'ต้น',code:'66010',pos:'ช่างภาพ',dept:'การตลาด',company:'HDM',status:'ลาออก'}]);
+  if(!emp){const t=team.find(x=>x.uid==='me');if(t)emp=t}
+  const save=()=>{db.set('team3',team)};
   let L=db.get('leaves2',[{id:'L70-0003',uid:'me',sent:y+'-06-04',type:'biz',name:'ลากิจ',from:y+'-06-04',to:y+'-06-04',time:'08:30–12:00 น.',days:3.5/8,status:'ส่งแล้ว',note:''},{id:'L70-0007',uid:'u2',who:'ภูมิ',sent:y+'-09-02',type:'vac',name:'ลาพักร้อน',from:y+'-09-08',to:y+'-09-09',time:'',days:2,status:'ส่งแล้ว',note:''},{id:'L70-0009',uid:'me',sent:y+'-10-15',type:'sick',name:'ลาป่วย',from:y+'-10-15',to:y+'-10-16',time:'',days:2,status:'ส่งแล้ว',note:''}]);
-  const info=l=>({id:l.id,sent:th(l.sent),type:l.name,when:(l.from===l.to?th(l.from):th(l.from)+' – '+th(l.to))+(l.time?' '+l.time:''),amt:dhm(l.days),status:l.status,note:l.note||'',name:l.uid==='me'?emp.nick:l.who});
-  const isAdm=emp.status==='แอดมิน';
-  const adminData=()=>({emps:[emp,...team].map(e=>({...e})),leaves:L.slice().reverse().map(info),statuses:['รอแอดมินยืนยัน','ใช้งาน','แอดมิน','ลาออก','ระงับ']});
+  const info=l=>({id:l.id,sent:th(l.sent),type:l.name,when:(l.from===l.to?th(l.from):th(l.from)+' – '+th(l.to))+(l.time?' '+l.time:''),amt:dhm(l.days),status:l.status,note:l.note||'',name:l.uid==='me'?emp?.nick:l.who});
+  const isAdm=emp&&emp.status==='แอดมิน';
+  const keyOf=e=>e.uid||'code:'+e.code;
+  const adminData=()=>({emps:team.map(e=>({...e,key:keyOf(e),linked:!!e.uid,self:e.uid==='me'})),leaves:L.slice().reverse().map(info),statuses:['รอแอดมินยืนยัน','ใช้งาน','แอดมิน','ลาออก','ระงับ']});
   const wait=v=>new Promise(ok=>setTimeout(()=>ok(v),250));
   const bad=m=>new Promise((_,no)=>setTimeout(()=>no(new Error(m)),250));
-  if(action==='register'){emp={...emp,...data.profile};db.set('emp2',emp)}
+  if(action==='claim'){
+    const t=team.find(x=>x.code===String(data.code).trim()&&x.nick.replace(/\s+/g,'')===String(data.nick).replace(/\s+/g,''));
+    if(!t)return bad('ไม่พบรหัสพนักงานและชื่อเล่นนี้ในรายชื่อทีม ตรวจอีกครั้ง หรือติดต่อแอดมินของทีม');
+    if(t.uid&&t.uid!=='me')return bad('รหัสนี้ผูกกับบัญชี LINE อื่นแล้ว ติดต่อแอดมินของทีมเพื่อล้างการผูก');
+    team=team.filter(x=>x===t||x.uid!=='me');t.uid='me';t.lineName='มิ้นท์ (ตัวอย่าง)';emp=t;save();
+  }
+  if(action==='register'){
+    if(data.profile.code&&team.some(x=>x.code===data.profile.code&&x.uid!=='me'))return bad('รหัส '+data.profile.code+' อยู่ในรายชื่อทีมแล้ว ให้ยืนยันด้วยรหัสพนักงานและชื่อเล่นแทน');
+    if(emp)Object.assign(emp,data.profile);else{emp={...data.profile,uid:'me',lineName:'มิ้นท์ (ตัวอย่าง)',status:'รอแอดมินยืนยัน'};team.push(emp)}save();
+  }
+  if(action==='unlink'){if(!isAdm)return bad('เฉพาะแอดมินของทีม');const t=team.find(x=>keyOf(x)===data.key);if(t.uid==='me')return bad('ล้างการผูก LINE ของตัวเองไม่ได้');t.uid='';t.lineName='';save();return wait(adminData())}
   if(action==='admin'){if(!isAdm)return bad('เฉพาะแอดมินของทีม');return wait(adminData())}
   if(action==='setStatus'){
     if(!isAdm)return bad('เฉพาะแอดมินของทีม');
-    const all=[emp,...team],t=all.find(e=>e.uid===data.uid);if(!t)return bad('ไม่พบพนักงาน');
+    const all=team,t=all.find(e=>keyOf(e)===data.key);if(!t)return bad('ไม่พบพนักงาน');
     if(t.status==='แอดมิน'&&data.status!=='แอดมิน'&&all.filter(e=>e.status==='แอดมิน').length<=1)return bad('ต้องมีแอดมินอย่างน้อย 1 คน ตั้งคนอื่นเป็นแอดมินก่อน');
-    t.status=data.status;db.set('emp2',emp);db.set('team',team);return wait(adminData());
+    t.status=data.status;save();return wait(adminData());
   }
   let id,cancelled;
   if(action==='cancel'){
@@ -323,7 +347,7 @@ function mock(action,data){
   if(action==='submit'){const x=calc(data.form);id='L'+String(parse(x.from).getFullYear()+543).slice(-2)+'-'+pad(L.length+10).padStart(4,'0');L.push({id,uid:'me',sent:today,type:data.form.type,name:data.form.type==='oth'?'ลาอื่นๆ ('+data.form.otherName+')':TM[data.form.type].n,from:x.from,to:x.to,time:x.time,days:x.days,status:'ส่งแล้ว',note:data.form.replaces?'แทนใบเลขที่ '+data.form.replaces:''});db.set('leaves2',L)}
   const mine=L.filter(l=>l.uid==='me');
   const used={biz:0,sick:0,vac:0,oth:0};mine.forEach(l=>{if(parse(l.from)?.getFullYear()===y&&l.status!=='ยกเลิก')used[l.type]+=l.days});
-  return wait({id,cancelled,year:y+543,lineName:'มิ้นท์ (ตัวอย่าง)',emp,used,history:mine.slice().reverse().map(info)});
+  return wait({id,cancelled,year:y+543,lineName:'มิ้นท์ (ตัวอย่าง)',emp:emp?{...emp}:null,used,history:mine.slice().reverse().map(info)});
 }
 
 async function boot(){
@@ -343,18 +367,18 @@ async function boot(){
 function apply(d){
   S.emp=d.emp;S.year=d.year||S.year;S.used=d.used||S.used;S.hist=d.history||[];
   $('who').hidden=false;$('lineName').textContent=d.lineName||'';
-  if(!S.emp){showReg(false);return}
-  $('reg').hidden=true;
+  if(!S.emp){showClaim();return}
+  $('reg').hidden=true;$('claim').hidden=true;
   const st=S.emp.status||'ใช้งาน';
   if(st!=='ใช้งาน'&&st!=='แอดมิน'){showGate(st);return}
   $('admin').hidden=st!=='แอดมิน';
   $('gate').hidden=true;$('app').hidden=false;$('bar').hidden=false;
   $('pvName').textContent=S.emp.name+(S.emp.nick?' ('+S.emp.nick+')':'');
-  $('pvMeta').textContent=[S.emp.pos,'แผนก'+S.emp.dept,S.emp.code?'รหัส '+S.emp.code:''].filter(Boolean).join(' · ');
+  $('pvMeta').textContent=[S.emp.pos,'แผนก'+S.emp.dept,S.emp.company?'บริษัท '+S.emp.company:'',S.emp.code?'รหัส '+S.emp.code:''].filter(Boolean).join(' · ');
   hist();update();
 }
 function showGate(st){
-  $('app').hidden=true;$('bar').hidden=true;$('reg').hidden=true;$('gate').hidden=false;
+  $('app').hidden=true;$('bar').hidden=true;$('reg').hidden=true;$('claim').hidden=true;$('gate').hidden=false;
   const wait=/^รอ/.test(st);
   $('gateTitle').textContent=wait?'ลงทะเบียนแล้ว รอแอดมินยืนยัน':'บัญชีนี้ปิดการใช้งานแล้ว';
   $('gateText').textContent=wait?'แจ้งแอดมินของทีมให้เปิดสิทธิ์ เมื่อเปิดแล้วกด "ตรวจสถานะอีกครั้ง" เพื่อเริ่มแจ้งลา':'สถานะในระบบ: '+st+' หากเป็นความผิดพลาด กรุณาติดต่อแอดมินของทีม';
@@ -366,8 +390,18 @@ function fail(e){$('err').hidden=false;$('err').textContent='เกิดข้�
 
 /* ---------- ลงทะเบียน ---------- */
 const PF=[['pName','name'],['pNick','nick'],['pCode','code'],['pPos','pos'],['pDept','dept'],['pStart','start']];
+function showClaim(){$('app').hidden=true;$('bar').hidden=true;$('reg').hidden=true;$('gate').hidden=true;$('claim').hidden=false;$('cCode').focus()}
+$('toReg').onclick=()=>showReg(false);
+$('regBack').onclick=showClaim;
+$('claimGo').onclick=async()=>{
+  const code=$('cCode').value.trim(),nick=$('cNick').value.trim();
+  if(!code||!nick){toast('กรอกรหัสพนักงานและชื่อเล่น');return}
+  $('claimGo').disabled=true;
+  try{apply(await api('claim',{code,nick}));toast('ยืนยันตัวตนแล้ว')}catch(e){toast(e.message)}
+  $('claimGo').disabled=false;
+};
 function showReg(edit){
-  $('app').hidden=true;$('bar').hidden=true;$('reg').hidden=false;$('regCancel').hidden=!edit;
+  $('app').hidden=true;$('bar').hidden=true;$('claim').hidden=true;$('gate').hidden=true;$('reg').hidden=false;$('regCancel').hidden=!edit;$('regBack').hidden=edit||!!S.emp;
   $('regTitle').textContent=edit?'แก้ไขข้อมูลพนักงาน':'ลงทะเบียนพนักงาน (ครั้งแรกครั้งเดียว)';
   PF.forEach(([i,k])=>$(i).value=S.emp?.[k]||'');$('pName').focus();
 }
@@ -387,6 +421,7 @@ $('types').onclick=e=>{const b=e.target.closest('button');if(b&&!S.done){S.type=
 $('modes').onclick=e=>{const b=e.target.closest('button');if(b&&!S.done){S.mode=b.dataset.m;update()}};
 ['tDate','dFrom','dTo','hDate'].forEach(i=>$(i).value=today);$('tFrom').value='08:30';$('tTo').value='12:00';
 if(DEMO)$('why').value='ไปธุระที่ธนาคาร';
+if(DEMO){$('cCode').value='67001';$('cNick').value='มิ้นท์'}
 document.querySelectorAll('#formSet input,#formSet select,#formSet textarea').forEach(el=>el.addEventListener('input',update));
 $('dFrom').addEventListener('change',()=>{if($('dTo').value<$('dFrom').value){$('dTo').value=$('dFrom').value;update()}});
 
@@ -396,7 +431,7 @@ function message(f,x){
   const L=['【แจ้งลา】'+typeName()+(back?' (แจ้งย้อนหลัง)':'')];
   if(S.done)L.push('เลขที่: '+S.done.id);
   if(S.replaces)L.push('แทนใบเลขที่: '+S.replaces+' (ยกเลิกแล้ว)');
-  L.push('ชื่อ: '+e.name+(e.nick?' ('+e.nick+')':'')+(e.code?' รหัส '+e.code:''),'ตำแหน่ง: '+e.pos+' | แผนก: '+e.dept,'วันที่เขียน: '+th(today),'วันที่ลา: '+when(x));
+  L.push('ชื่อ: '+e.name+(e.nick?' ('+e.nick+')':'')+(e.code?' รหัส '+e.code:''),'ตำแหน่ง: '+e.pos+' | แผนก: '+e.dept+(e.company?' | บริษัท: '+e.company:''),'วันที่เขียน: '+th(today),'วันที่ลา: '+when(x));
   if(x.time)L.push('เวลา: '+x.time);
   L.push('จำนวน: '+amtTxt(x),'เหตุผล: '+f.why);
   if(S.type==='sick')L.push('ใบรับรองแพทย์: '+(f.cert?'มี':'ไม่มี'));
@@ -487,15 +522,21 @@ async function loadAdmin(){
 function renderAdmin(){
   const order=s=>/^รอ/.test(s)?0:s==='แอดมิน'?1:s==='ใช้งาน'?2:3;
   const E=ADM.emps.slice().sort((a,b)=>order(a.status)-order(b.status));
-  $('admEmp').innerHTML=`<thead><tr><th>ชื่อ</th><th>ตำแหน่ง / แผนก</th><th>สถานะ</th></tr></thead><tbody>${E.map(e=>`<tr><td><b>${esc(e.name)}</b>${e.nick?' ('+esc(e.nick)+')':''}${/^รอ/.test(e.status)?'<span class="tag">รอเปิดสิทธิ์</span>':''}<br><span class="sub">LINE: ${esc(e.lineName||'-')}${e.code?' · รหัส '+esc(e.code):''}</span></td><td>${esc(e.pos)}<br><span class="sub">${esc(e.dept)}</span></td><td><select data-uid="${esc(e.uid)}" aria-label="สถานะของ ${esc(e.name)}">${ADM.statuses.map(s=>`<option${s===e.status?' selected':''}>${esc(s)}</option>`).join('')}</select></td></tr>`).join('')}</tbody>`;
+  $('admEmp').innerHTML=`<thead><tr><th>ชื่อ</th><th>ตำแหน่ง / แผนก</th><th>สถานะ</th></tr></thead><tbody>${E.map(e=>`<tr><td><b>${esc(e.name)}</b>${e.nick?' ('+esc(e.nick)+')':''}${/^รอ/.test(e.status)?'<span class="tag">รอเปิดสิทธิ์</span>':''}${e.linked?'':'<span class="tag">ยังไม่เข้าแอป</span>'}<br><span class="sub">${e.linked?'LINE: '+esc(e.lineName||'-'):'ยังไม่ผูก LINE'}${e.code?' · รหัส '+esc(e.code):''}</span></td><td>${esc(e.pos)}<br><span class="sub">${esc(e.dept)}${e.company?' · '+esc(e.company):''}</span></td><td><select data-key="${esc(e.key)}" aria-label="สถานะของ ${esc(e.name)}">${ADM.statuses.map(s=>`<option${s===e.status?' selected':''}>${esc(s)}</option>`).join('')}</select>${e.linked&&!e.self&&e.code?`<br><button type="button" class="sm" data-unlink="${esc(e.key)}" style="margin-top:6px">ล้างการผูก LINE</button>`:''}</td></tr>`).join('')}</tbody>`;
   $('admLv').innerHTML=ADM.leaves.length?`<thead><tr><th>เลขที่</th><th>ชื่อ</th><th>ประเภท / วันที่</th><th>สถานะ</th><th></th></tr></thead><tbody>${ADM.leaves.map(r=>`<tr><td>${esc(r.id)}</td><td>${esc(r.name)}</td><td>${esc(r.type)}<br><span class="sub">${esc(r.when)} · ${esc(r.amt)}</span></td><td>${pill(r.status)}${r.note?`<br><span class="sub">${esc(r.note)}</span>`:''}</td><td>${r.status==='ส่งแล้ว'?`<button type="button" class="sm warn" data-cancel="${esc(r.id)}" data-who="${esc(r.name)}">ยกเลิก</button>`:''}</td></tr>`).join('')}</tbody>`:'<tbody><tr><td class="sub">ยังไม่มีใบลา</td></tr></tbody>';
 }
 $('admLoad').onclick=loadAdmin;
 $('admEmp').onchange=async e=>{
   const sel=e.target.closest('select');if(!sel)return;
-  const prev=ADM.emps.find(x=>x.uid===sel.dataset.uid).status;sel.disabled=true;
-  try{ADM=await api('setStatus',{uid:sel.dataset.uid,status:sel.value});renderAdmin();toast('เปลี่ยนสถานะเป็น "'+sel.value+'" แล้ว');apply(await api('me'))}
+  const prev=ADM.emps.find(x=>x.key===sel.dataset.key).status;sel.disabled=true;
+  try{ADM=await api('setStatus',{key:sel.dataset.key,status:sel.value});renderAdmin();toast('เปลี่ยนสถานะเป็น "'+sel.value+'" แล้ว');apply(await api('me'))}
   catch(err){sel.value=prev;sel.disabled=false;toast(err.message)}
+};
+$('admEmp').onclick=async e=>{
+  const b=e.target.closest('[data-unlink]');if(!b)return;
+  if(!b.classList.contains('armed')){b.dataset.label=b.textContent;b.classList.add('armed','warn');b.textContent='กดอีกครั้ง: ให้คนนี้ยืนยันตัวตนใหม่';setTimeout(()=>{if(b.isConnected){b.classList.remove('armed','warn');b.textContent=b.dataset.label}},4000);return}
+  b.disabled=true;
+  try{ADM=await api('unlink',{key:b.dataset.unlink});renderAdmin();toast('ล้างการผูก LINE แล้ว ให้เจ้าตัวเปิดแอปแล้วยืนยันด้วยรหัสพนักงานใหม่')}catch(err){b.disabled=false;toast(err.message)}
 };
 $('admLv').onclick=e=>{const b=e.target.closest('[data-cancel]');if(b)doCancel(b,b.dataset.who)};
 
