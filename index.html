@@ -94,6 +94,13 @@ button:disabled{cursor:not-allowed;opacity:.55}
 .pill{display:inline-block;border-radius:999px;padding:1px 10px;font-size:13px;background:var(--panel);white-space:nowrap}
 .pill.a{background:var(--ok)}.pill.x{background:color-mix(in srgb,var(--sick) 15%,var(--bg))}
 .empty{color:var(--mute);font-size:14px;margin:0}
+.sm{min-height:36px;padding:6px 12px;font-size:14px;font-weight:500}
+.sm.warn{border-color:var(--sick);color:var(--sick)}
+.sm.warn.armed{background:var(--sick);color:#fff}
+.adm td select{min-height:38px;padding:6px 8px;font-size:14px;width:auto;max-width:100%}
+.adm .sub{color:var(--mute);font-size:13px}
+.tag{display:inline-block;font-size:12px;border-radius:6px;padding:0 6px;background:var(--warn);margin-left:6px}
+.cnl{background:color-mix(in srgb,var(--sick) 12%,var(--bg))}
 .center{min-height:50vh;display:grid;place-items:center;text-align:center;color:var(--mute)}
 .err{background:color-mix(in srgb,var(--sick) 12%,var(--bg));border-radius:10px;padding:12px 14px;margin-bottom:16px}
 .bar{position:fixed;left:0;right:0;bottom:0;background:var(--head);color:#fff;display:flex;gap:12px;align-items:center;justify-content:space-between;padding:10px max(16px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));z-index:5}
@@ -190,10 +197,11 @@ button:disabled{cursor:not-allowed;opacity:.55}
 
 <aside class="side" id="sendCard">
   <section class="card">
-    <div id="okBox" class="okbox" hidden><b id="okId"></b><br><span>บันทึกเข้าใบลาของ HR แล้ว ส่งต่อทาง LINE ตามขั้นตอนด้านล่าง</span></div>
+    <div id="okBox" class="okbox" hidden><b id="okId"></b><br><span id="okTxt"></span></div>
+    <div class="note" id="repNote" hidden style="margin:0 0 12px"></div>
     <h2 id="pvTitle">ตรวจก่อนส่ง</h2>
-    <p class="to">บรรทัดที่จะลงในใบลา</p>
-    <div class="scroll"><table class="slip" id="slip"></table></div>
+    <div id="slipBox"><p class="to">บรรทัดที่จะลงในใบลา</p>
+    <div class="scroll"><table class="slip" id="slip"></table></div></div>
     <div class="chat"><p class="to">ข้อความ LINE</p><div class="bub" id="bub"></div></div>
     <div class="send" id="stepSubmit">
       <button type="button" class="pri" id="submit">ยืนยันและบันทึกใบลา</button>
@@ -203,13 +211,14 @@ button:disabled{cursor:not-allowed;opacity:.55}
       <button type="button" class="go" id="toMgr"><span>1 ส่งหาผู้จัดการ + กลุ่มทีม</span><span class="st" id="stMgr">เลือกได้หลายแชท</span></button>
       <button type="button" class="go" id="toHr"><span>2 ส่งเข้า LINE OA HR</span><span class="st" id="stHr"></span></button>
       <button type="button" id="copy">คัดลอกข้อความ</button>
+      <button type="button" id="replace" hidden>กรอกใบใหม่แทนใบที่ยกเลิก</button>
       <button type="button" id="again">เริ่มใบลาใหม่</button>
     </div>
   </section>
   <section class="card">
     <h2>สิทธิ์ลาคงเหลือ ปี <span id="yr"></span></h2>
     <div class="quota" id="quota"></div>
-    <p class="hint">นับจากใบลาในระบบ ไม่รวมใบที่ไม่อนุมัติหรือยกเลิก</p>
+    <p class="hint">นับจากใบลาในระบบ ไม่รวมใบที่ยกเลิก</p>
   </section>
 </aside>
 </div>
@@ -218,6 +227,19 @@ button:disabled{cursor:not-allowed;opacity:.55}
   <h2>ประวัติการลาของฉัน</h2>
   <div class="scroll"><table class="hist stack" id="hist"></table></div>
   <p class="empty" id="histEmpty" hidden>ยังไม่มีใบลาในระบบ</p>
+  <p class="hint">ส่งผิด? กด "ยกเลิก/แก้ไข" ที่ใบนั้น ระบบจะทำข้อความแจ้งยกเลิกให้ส่งทาง LINE ทางเดิม แล้วกรอกใบใหม่แทนได้ (ข้อความที่ส่งไปแล้วใน LINE แก้หรือลบจากระบบไม่ได้)</p>
+</section>
+
+<section class="card adm" id="admin" hidden style="margin-top:24px">
+  <h2>แอดมินของทีม</h2>
+  <p class="hint" style="margin:-6px 0 12px">เปิดสิทธิ์คนใหม่ ปิดสิทธิ์คนลาออก และตั้งคนอื่นเป็นแอดมินเพิ่มได้ ข้อมูลเก่าของคนที่ลาออกยังอยู่ครบใน Sheet</p>
+  <button type="button" id="admLoad">เปิดรายชื่อทีม</button>
+  <div id="admBody" hidden>
+    <h3 style="font-size:16px;margin:16px 0 6px">พนักงาน</h3>
+    <div class="scroll"><table class="hist stack" id="admEmp"></table></div>
+    <h3 style="font-size:16px;margin:20px 0 6px">ใบลาล่าสุดของทีม</h3>
+    <div class="scroll"><table class="hist stack" id="admLv"></table></div>
+  </div>
 </section>
 </div>
 </main>
@@ -244,10 +266,10 @@ const parse=s=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s||'');return m?new Dat
 const th=s=>{const d=typeof s==='string'?parse(s):s;return d?d.getDate()+'/'+(d.getMonth()+1)+'/'+String(d.getFullYear()+543).slice(-2):''};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const today=iso(new Date());
-let S={year:2570,type:'biz',mode:'hours',emp:null,used:{biz:0,sick:0,vac:0,oth:0},hist:[],done:null,sent:{mgr:false,hr:false},busy:false};
+let S={year:2570,type:'biz',mode:'hours',emp:null,used:{biz:0,sick:0,vac:0,oth:0},hist:[],done:null,sent:{mgr:false,hr:false},busy:false,replaces:null};
 
 /* ---------- คำนวณ (ตรงกับฝั่ง Apps Script) ---------- */
-function form(){return{type:S.type,otherName:$('otherName').value.trim(),mode:S.mode,dFrom:$('dFrom').value,dTo:$('dTo').value,sat:$('sat').checked,hDate:$('hDate').value,hPart:$('hPart').value,tDate:$('tDate').value,tFrom:$('tFrom').value,tTo:$('tTo').value,why:$('why').value.trim(),cert:$('cert').checked,cover:$('cover').value.trim(),contact:$('contact').value.trim()}}
+function form(){return{type:S.type,otherName:$('otherName').value.trim(),mode:S.mode,dFrom:$('dFrom').value,dTo:$('dTo').value,sat:$('sat').checked,hDate:$('hDate').value,hPart:$('hPart').value,tDate:$('tDate').value,tFrom:$('tFrom').value,tTo:$('tTo').value,why:$('why').value.trim(),cert:$('cert').checked,cover:$('cover').value.trim(),contact:$('contact').value.trim(),replaces:S.replaces||''}}
 const mins=t=>{const m=/^(\d{1,2}):(\d{2})$/.exec(t||'');return m?(+m[1])*60+(+m[2]):null};
 function calc(f){
   const r={d:0,h:0,m:0,ok:false,from:'',to:'',time:'',days:0};
@@ -275,13 +297,33 @@ const mem={};
 const db={get(k,d){try{const v=localStorage.getItem('lvdemo_'+k);return v?JSON.parse(v):d}catch(e){return k in mem?mem[k]:d}},set(k,v){mem[k]=v;try{localStorage.setItem('lvdemo_'+k,JSON.stringify(v))}catch(e){}}};
 function mock(action,data){
   const y=Math.max(2570,new Date().getFullYear()+543)-543;
-  let emp=db.get('emp',{name:'สมใจ ตั้งใจงาน',nick:'มิ้นท์',code:'67001',pos:'กราฟิกดีไซเนอร์',dept:'การตลาด',start:'2024-05-27',status:'ใช้งาน'});
-  let L=db.get('leaves',[{id:'L70-0003',sent:y+'-06-04',type:'biz',name:'ลากิจ',from:y+'-06-04',to:y+'-06-04',time:'08:30–12:00 น.',days:3.5/8,status:'อนุมัติ'},{id:'L70-0009',sent:y+'-10-15',type:'sick',name:'ลาป่วย',from:y+'-10-15',to:y+'-10-16',time:'',days:2,status:'อนุมัติ'}]);
-  if(action==='register'){emp={...data.profile,status:emp.status||'ใช้งาน'};db.set('emp',emp)}
-  let id;
-  if(action==='submit'){const x=calc(data.form);id='L'+String(parse(x.from).getFullYear()+543).slice(-2)+'-'+pad(L.length+10).padStart(4,'0');L.push({id,sent:today,type:data.form.type,name:data.form.type==='oth'?'ลาอื่นๆ ('+data.form.otherName+')':TM[data.form.type].n,from:x.from,to:x.to,time:x.time,days:x.days,status:'รออนุมัติ'});db.set('leaves',L)}
-  const used={biz:0,sick:0,vac:0,oth:0};L.forEach(l=>{if(parse(l.from)?.getFullYear()===y&&!/ไม่อนุมัติ|ยกเลิก/.test(l.status))used[l.type]+=l.days});
-  return new Promise(ok=>setTimeout(()=>ok({id,year:y+543,lineName:'มิ้นท์ (ตัวอย่าง)',emp,used,history:L.slice().reverse().map(l=>({id:l.id,sent:th(l.sent),type:l.name,when:(l.from===l.to?th(l.from):th(l.from)+' – '+th(l.to))+(l.time?' '+l.time:''),amt:dhm(l.days),status:l.status}))}),250));
+  let emp=db.get('emp2',{uid:'me',name:'สมใจ ตั้งใจงาน',nick:'มิ้นท์',code:'67001',pos:'กราฟิกดีไซเนอร์',dept:'การตลาด',start:'2024-05-27',status:'แอดมิน'});
+  let team=db.get('team',[{uid:'u2',name:'ภูมิ ใจดี',nick:'ภูมิ',code:'67002',pos:'คอนเทนต์ครีเอเตอร์',dept:'การตลาด',status:'ใช้งาน'},{uid:'u3',name:'ฝน รักงาน',nick:'ฝน',code:'',pos:'แอดมินเพจ',dept:'การตลาด',status:'รอแอดมินยืนยัน'},{uid:'u4',name:'ต้น เคยอยู่',nick:'ต้น',code:'66010',pos:'ช่างภาพ',dept:'การตลาด',status:'ลาออก'}]);
+  let L=db.get('leaves2',[{id:'L70-0003',uid:'me',sent:y+'-06-04',type:'biz',name:'ลากิจ',from:y+'-06-04',to:y+'-06-04',time:'08:30–12:00 น.',days:3.5/8,status:'ส่งแล้ว',note:''},{id:'L70-0007',uid:'u2',who:'ภูมิ',sent:y+'-09-02',type:'vac',name:'ลาพักร้อน',from:y+'-09-08',to:y+'-09-09',time:'',days:2,status:'ส่งแล้ว',note:''},{id:'L70-0009',uid:'me',sent:y+'-10-15',type:'sick',name:'ลาป่วย',from:y+'-10-15',to:y+'-10-16',time:'',days:2,status:'ส่งแล้ว',note:''}]);
+  const info=l=>({id:l.id,sent:th(l.sent),type:l.name,when:(l.from===l.to?th(l.from):th(l.from)+' – '+th(l.to))+(l.time?' '+l.time:''),amt:dhm(l.days),status:l.status,note:l.note||'',name:l.uid==='me'?emp.nick:l.who});
+  const isAdm=emp.status==='แอดมิน';
+  const adminData=()=>({emps:[emp,...team].map(e=>({...e})),leaves:L.slice().reverse().map(info),statuses:['รอแอดมินยืนยัน','ใช้งาน','แอดมิน','ลาออก','ระงับ']});
+  const wait=v=>new Promise(ok=>setTimeout(()=>ok(v),250));
+  const bad=m=>new Promise((_,no)=>setTimeout(()=>no(new Error(m)),250));
+  if(action==='register'){emp={...emp,...data.profile};db.set('emp2',emp)}
+  if(action==='admin'){if(!isAdm)return bad('เฉพาะแอดมินของทีม');return wait(adminData())}
+  if(action==='setStatus'){
+    if(!isAdm)return bad('เฉพาะแอดมินของทีม');
+    const all=[emp,...team],t=all.find(e=>e.uid===data.uid);if(!t)return bad('ไม่พบพนักงาน');
+    if(t.status==='แอดมิน'&&data.status!=='แอดมิน'&&all.filter(e=>e.status==='แอดมิน').length<=1)return bad('ต้องมีแอดมินอย่างน้อย 1 คน ตั้งคนอื่นเป็นแอดมินก่อน');
+    t.status=data.status;db.set('emp2',emp);db.set('team',team);return wait(adminData());
+  }
+  let id,cancelled;
+  if(action==='cancel'){
+    const l=L.find(l=>l.id===data.id);if(!l)return bad('ไม่พบใบลา');
+    if(l.uid!=='me'&&!isAdm)return bad('ยกเลิกได้เฉพาะใบลาของตัวเอง');
+    if(l.status==='ยกเลิก')return bad('ใบนี้ถูกยกเลิกไปแล้ว');
+    l.status='ยกเลิก';l.note=[l.note,'ยกเลิกโดย'+(l.uid==='me'?'เจ้าของใบ':'แอดมิน '+emp.nick)+' เมื่อ '+th(today)].filter(Boolean).join(' | ');db.set('leaves2',L);cancelled=info(l);
+  }
+  if(action==='submit'){const x=calc(data.form);id='L'+String(parse(x.from).getFullYear()+543).slice(-2)+'-'+pad(L.length+10).padStart(4,'0');L.push({id,uid:'me',sent:today,type:data.form.type,name:data.form.type==='oth'?'ลาอื่นๆ ('+data.form.otherName+')':TM[data.form.type].n,from:x.from,to:x.to,time:x.time,days:x.days,status:'ส่งแล้ว',note:data.form.replaces?'แทนใบเลขที่ '+data.form.replaces:''});db.set('leaves2',L)}
+  const mine=L.filter(l=>l.uid==='me');
+  const used={biz:0,sick:0,vac:0,oth:0};mine.forEach(l=>{if(parse(l.from)?.getFullYear()===y&&l.status!=='ยกเลิก')used[l.type]+=l.days});
+  return wait({id,cancelled,year:y+543,lineName:'มิ้นท์ (ตัวอย่าง)',emp,used,history:mine.slice().reverse().map(info)});
 }
 
 async function boot(){
@@ -304,7 +346,8 @@ function apply(d){
   if(!S.emp){showReg(false);return}
   $('reg').hidden=true;
   const st=S.emp.status||'ใช้งาน';
-  if(st!=='ใช้งาน'){showGate(st);return}
+  if(st!=='ใช้งาน'&&st!=='แอดมิน'){showGate(st);return}
+  $('admin').hidden=st!=='แอดมิน';
   $('gate').hidden=true;$('app').hidden=false;$('bar').hidden=false;
   $('pvName').textContent=S.emp.name+(S.emp.nick?' ('+S.emp.nick+')':'');
   $('pvMeta').textContent=[S.emp.pos,'แผนก'+S.emp.dept,S.emp.code?'รหัส '+S.emp.code:''].filter(Boolean).join(' · ');
@@ -312,9 +355,9 @@ function apply(d){
 }
 function showGate(st){
   $('app').hidden=true;$('bar').hidden=true;$('reg').hidden=true;$('gate').hidden=false;
-  const wait=st==='รอ HR ยืนยัน';
-  $('gateTitle').textContent=wait?'ลงทะเบียนแล้ว รอ HR ยืนยัน':'บัญชีนี้ปิดการใช้งานแล้ว';
-  $('gateText').textContent=wait?'HR จะตรวจสอบและเปิดสิทธิ์ให้ใช้งาน เมื่อเปิดแล้วกด "ตรวจสถานะอีกครั้ง" เพื่อเริ่มแจ้งลา':'สถานะในระบบ: '+st+' หากเป็นความผิดพลาด กรุณาติดต่อ HR';
+  const wait=/^รอ/.test(st);
+  $('gateTitle').textContent=wait?'ลงทะเบียนแล้ว รอแอดมินยืนยัน':'บัญชีนี้ปิดการใช้งานแล้ว';
+  $('gateText').textContent=wait?'แจ้งแอดมินของทีมให้เปิดสิทธิ์ เมื่อเปิดแล้วกด "ตรวจสถานะอีกครั้ง" เพื่อเริ่มแจ้งลา':'สถานะในระบบ: '+st+' หากเป็นความผิดพลาด กรุณาติดต่อแอดมินของทีม';
   $('gateEdit').hidden=!wait;
 }
 $('gateReload').onclick=async()=>{$('gateReload').disabled=true;try{apply(await api('me'))}catch(e){toast(e.message)}$('gateReload').disabled=false};
@@ -352,12 +395,20 @@ function message(f,x){
   const e=S.emp,back=x.from&&x.from<today;
   const L=['【แจ้งลา】'+typeName()+(back?' (แจ้งย้อนหลัง)':'')];
   if(S.done)L.push('เลขที่: '+S.done.id);
+  if(S.replaces)L.push('แทนใบเลขที่: '+S.replaces+' (ยกเลิกแล้ว)');
   L.push('ชื่อ: '+e.name+(e.nick?' ('+e.nick+')':'')+(e.code?' รหัส '+e.code:''),'ตำแหน่ง: '+e.pos+' | แผนก: '+e.dept,'วันที่เขียน: '+th(today),'วันที่ลา: '+when(x));
   if(x.time)L.push('เวลา: '+x.time);
   L.push('จำนวน: '+amtTxt(x),'เหตุผล: '+f.why);
   if(S.type==='sick')L.push('ใบรับรองแพทย์: '+(f.cert?'มี':'ไม่มี'));
   if(f.cover)L.push('ผู้รับงานแทน: '+f.cover);
   if(f.contact)L.push('ติดต่อระหว่างลา: '+f.contact);
+  return L.join('\n');
+}
+function cancelMsg(c){
+  const e=S.emp,me=!c.name||c.mine;
+  const L=['【ยกเลิกใบลา】เลขที่ '+c.id];
+  L.push(me?'ชื่อ: '+e.name+(e.nick?' ('+e.nick+')':'')+(e.code?' รหัส '+e.code:''):'ชื่อ: '+c.name+' (ยกเลิกโดยแอดมิน '+(e.nick||e.name)+')');
+  L.push('ใบลาเดิม: '+c.type+' '+c.when+' ('+c.amt+')','ขอยกเลิกใบลานี้'+(me?' หากยังต้องลาจะส่งใบใหม่แทน':''));
   return L.join('\n');
 }
 function slip(f,x){
@@ -377,19 +428,24 @@ function update(){
   $('amtNote').textContent=inYear&&t.q&&!S.done?'หลังลาครั้งนี้เหลือ '+dhm(t.q-S.used[S.type]-x.days):'';
   $('certNote').hidden=!(S.type==='sick'&&S.mode==='full'&&x.d>=3);
   $('backNote').hidden=!(x.from&&x.from<today);
+  const cx=S.done&&S.done.cancel;
   if(!S.done)S.msg=message(f,x);
-  $('bub').textContent=S.msg;slip(f,x);
+  $('bub').textContent=S.msg;slip(f,x);$('slipBox').hidden=!!cx;
+  $('repNote').hidden=!S.replaces||!!S.done;$('repNote').textContent='กำลังกรอกใบใหม่แทนใบเลขที่ '+S.replaces+' ข้อความจะระบุว่าเป็นใบแทน';
+  $('okTxt').textContent=cx?'ยกเลิกในระบบแล้ว ส่งแจ้งยกเลิกทาง LINE ตามขั้นตอนด้านล่าง ให้ทุกคนรู้ว่าใบเดิมไม่ใช้แล้ว':'บันทึกเข้าใบลาของ HR แล้ว ส่งต่อทาง LINE ตามขั้นตอนด้านล่าง';
+  $('okBox').classList.toggle('cnl',!!cx);$('replace').hidden=!(cx&&cx.mine);
   const miss=missing(f,x);S.ok=!miss.length;
   $('miss').hidden=S.ok;$('miss').textContent='ยังขาด: '+miss.join(', ');
   $('submit').disabled=S.busy;$('submit').textContent=S.busy?'กำลังบันทึก…':'ยืนยันและบันทึกใบลา';
   $('formSet').disabled=!!S.done;
-  $('okBox').hidden=!S.done;if(S.done)$('okId').textContent='เลขที่ '+S.done.id;
-  $('pvTitle').textContent=S.done?'ส่งต่อทาง LINE':'ตรวจก่อนส่ง';
+  $('okBox').hidden=!S.done;if(S.done)$('okId').textContent=(cx?'ยกเลิกใบเลขที่ ':'เลขที่ ')+S.done.id;
+  $('pvTitle').textContent=cx?'แจ้งยกเลิกทาง LINE':S.done?'ส่งต่อทาง LINE':'ตรวจก่อนส่ง';
   $('stepSubmit').hidden=!!S.done;$('stepSend').hidden=!S.done;
+  $('submit').textContent=S.busy?'กำลังบันทึก…':S.replaces?'ยืนยันและบันทึกใบใหม่แทน '+S.replaces:'ยืนยันและบันทึกใบลา';
   $('toMgr').classList.toggle('done',S.sent.mgr);$('toHr').classList.toggle('done',S.sent.hr);
   $('stMgr').textContent=S.sent.mgr?'ส่งแล้ว ✓':'เลือกได้หลายแชท';
   $('stHr').textContent=S.sent.hr?'เปิดแชทแล้ว ✓':CONFIG.OA_ID;
-  $('barTxt').textContent=S.done?'บันทึกแล้ว '+S.done.id+' · ส่งต่อทาง LINE':typeName()+' · '+(x.ok?amtTxt(x):'ยังไม่ระบุเวลา')+(S.ok?'':' · ยังกรอกไม่ครบ');
+  $('barTxt').textContent=cx?'ยกเลิก '+S.done.id+' แล้ว · แจ้งทาง LINE':S.done?'บันทึกแล้ว '+S.done.id+' · ส่งต่อทาง LINE':typeName()+' · '+(x.ok?amtTxt(x):'ยังไม่ระบุเวลา')+(S.ok?'':' · ยังกรอกไม่ครบ');
   $('barGo').textContent=S.done?'ไปที่ปุ่มส่ง':'ตรวจและส่ง';
   quota();
 }
@@ -399,9 +455,49 @@ function quota(){
 }
 function hist(){
   const h=S.hist;$('histEmpty').hidden=!!h.length;
-  const cls=s=>s==='อนุมัติ'?'a':/ไม่อนุมัติ|ยกเลิก/.test(s)?'x':'';
-  $('hist').innerHTML=h.length?`<thead><tr><th>เลขที่</th><th>ประเภท</th><th>วันที่ลา</th><th>จำนวน</th><th>สถานะ</th></tr></thead><tbody>${h.map(r=>`<tr><td>${esc(r.id)}</td><td>${esc(r.type)}</td><td>${esc(r.when)}</td><td>${esc(r.amt)}</td><td><span class="pill ${cls(r.status)}">${esc(r.status)}</span></td></tr>`).join('')}</tbody>`:'';
+  $('hist').innerHTML=h.length?`<thead><tr><th>เลขที่</th><th>ประเภท</th><th>วันที่ลา</th><th>จำนวน</th><th>สถานะ</th><th></th></tr></thead><tbody>${h.map(r=>`<tr><td>${esc(r.id)}${/^แทนใบ/.test(r.note)?`<span class="tag">${esc(r.note.split(' | ')[0])}</span>`:''}</td><td>${esc(r.type)}</td><td>${esc(r.when)}</td><td>${esc(r.amt)}</td><td>${pill(r.status)}</td><td>${r.status==='ส่งแล้ว'?`<button type="button" class="sm warn" data-cancel="${esc(r.id)}">ยกเลิก/แก้ไข</button>`:''}</td></tr>`).join('')}</tbody>`:'';
 }
+const pill=s=>`<span class="pill ${s==='ส่งแล้ว'?'a':/ยกเลิก|ไม่อนุมัติ/.test(s)?'x':''}">${esc(s)}</span>`;
+
+/* ---------- ยกเลิกใบลา (กด 2 ครั้งเพื่อยืนยัน) ---------- */
+function armed(b){if(b.classList.contains('armed'))return true;document.querySelectorAll('.armed').forEach(x=>{x.classList.remove('armed');x.textContent=x.dataset.label});b.dataset.label=b.textContent;b.classList.add('armed');b.textContent='กดอีกครั้งเพื่อยืนยันยกเลิก';setTimeout(()=>{if(b.isConnected&&b.classList.contains('armed')){b.classList.remove('armed');b.textContent=b.dataset.label}},4000);return false}
+async function doCancel(b,who){
+  if(!armed(b)||S.busy)return;
+  const id=b.dataset.cancel;S.busy=true;b.disabled=true;b.textContent='กำลังยกเลิก…';
+  try{
+    const d=await api('cancel',{id});
+    S.used=d.used;S.hist=d.history;
+    const c=d.cancelled||{id};const mine=S.hist.some(r=>r.id===id);
+    c.mine=mine;if(!mine)c.name=who||c.name;
+    S.done={id,cancel:c};S.sent={mgr:false,hr:false};S.replaces=null;S.busy=false;S.msg=cancelMsg(c);
+    hist();update();if(!$('admBody').hidden)loadAdmin();
+    $('sendCard').scrollIntoView({behavior:'smooth'});toast('ยกเลิกใบ '+id+' แล้ว ส่งแจ้งทาง LINE ต่อ');
+  }catch(e){S.busy=false;b.disabled=false;b.classList.remove('armed');b.textContent=b.dataset.label;toast(e.message)}
+}
+$('hist').onclick=e=>{const b=e.target.closest('[data-cancel]');if(b)doCancel(b)};
+$('replace').onclick=()=>{const c=S.done.cancel;S.replaces=c.id;S.done=null;S.sent={mgr:false,hr:false};update();window.scrollTo({top:0,behavior:'smooth'});toast('กรอกใบใหม่ แล้วกดยืนยัน')};
+
+/* ---------- แอดมินของทีม ---------- */
+let ADM=null;
+async function loadAdmin(){
+  $('admLoad').disabled=true;
+  try{ADM=await api('admin');renderAdmin();$('admBody').hidden=false;$('admLoad').textContent='โหลดใหม่'}catch(e){toast(e.message)}
+  $('admLoad').disabled=false;
+}
+function renderAdmin(){
+  const order=s=>/^รอ/.test(s)?0:s==='แอดมิน'?1:s==='ใช้งาน'?2:3;
+  const E=ADM.emps.slice().sort((a,b)=>order(a.status)-order(b.status));
+  $('admEmp').innerHTML=`<thead><tr><th>ชื่อ</th><th>ตำแหน่ง / แผนก</th><th>สถานะ</th></tr></thead><tbody>${E.map(e=>`<tr><td><b>${esc(e.name)}</b>${e.nick?' ('+esc(e.nick)+')':''}${/^รอ/.test(e.status)?'<span class="tag">รอเปิดสิทธิ์</span>':''}<br><span class="sub">LINE: ${esc(e.lineName||'-')}${e.code?' · รหัส '+esc(e.code):''}</span></td><td>${esc(e.pos)}<br><span class="sub">${esc(e.dept)}</span></td><td><select data-uid="${esc(e.uid)}" aria-label="สถานะของ ${esc(e.name)}">${ADM.statuses.map(s=>`<option${s===e.status?' selected':''}>${esc(s)}</option>`).join('')}</select></td></tr>`).join('')}</tbody>`;
+  $('admLv').innerHTML=ADM.leaves.length?`<thead><tr><th>เลขที่</th><th>ชื่อ</th><th>ประเภท / วันที่</th><th>สถานะ</th><th></th></tr></thead><tbody>${ADM.leaves.map(r=>`<tr><td>${esc(r.id)}</td><td>${esc(r.name)}</td><td>${esc(r.type)}<br><span class="sub">${esc(r.when)} · ${esc(r.amt)}</span></td><td>${pill(r.status)}${r.note?`<br><span class="sub">${esc(r.note)}</span>`:''}</td><td>${r.status==='ส่งแล้ว'?`<button type="button" class="sm warn" data-cancel="${esc(r.id)}" data-who="${esc(r.name)}">ยกเลิก</button>`:''}</td></tr>`).join('')}</tbody>`:'<tbody><tr><td class="sub">ยังไม่มีใบลา</td></tr></tbody>';
+}
+$('admLoad').onclick=loadAdmin;
+$('admEmp').onchange=async e=>{
+  const sel=e.target.closest('select');if(!sel)return;
+  const prev=ADM.emps.find(x=>x.uid===sel.dataset.uid).status;sel.disabled=true;
+  try{ADM=await api('setStatus',{uid:sel.dataset.uid,status:sel.value});renderAdmin();toast('เปลี่ยนสถานะเป็น "'+sel.value+'" แล้ว');apply(await api('me'))}
+  catch(err){sel.value=prev;sel.disabled=false;toast(err.message)}
+};
+$('admLv').onclick=e=>{const b=e.target.closest('[data-cancel]');if(b)doCancel(b,b.dataset.who)};
 
 /* ---------- ส่ง ---------- */
 $('submit').onclick=async()=>{
@@ -425,7 +521,7 @@ $('toHr').onclick=()=>{
   liff.openWindow({url,external:false});mark('hr');
 };
 $('copy').onclick=async()=>{try{await navigator.clipboard.writeText(S.msg);toast('คัดลอกข้อความแล้ว')}catch(e){toast('คัดลอกไม่ได้ ลองกดค้างที่ข้อความ')}};
-$('again').onclick=()=>{S.done=null;S.sent={mgr:false,hr:false};['why','cover','contact','otherName'].forEach(i=>$(i).value='');$('cert').checked=false;update();window.scrollTo({top:0})};
+$('again').onclick=()=>{S.done=null;S.replaces=null;S.sent={mgr:false,hr:false};['why','cover','contact','otherName'].forEach(i=>$(i).value='');$('cert').checked=false;update();window.scrollTo({top:0})};
 $('barGo').onclick=()=>$('sendCard').scrollIntoView({behavior:'smooth'});
 
 let tt;function toast(s){let t=document.querySelector('.toast');if(!t){t=document.createElement('div');t.className='toast';t.setAttribute('role','status');document.body.appendChild(t)}t.textContent=s;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,2800)}
