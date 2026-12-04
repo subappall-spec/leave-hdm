@@ -46,6 +46,9 @@ textarea{min-height:76px;resize:vertical}
 .prof{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;justify-content:space-between}
 .prof strong{font-size:18px}
 .prof span{color:var(--mute);font-size:14px}
+.oaRow{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;justify-content:space-between;margin-top:12px;padding-top:12px;border-top:1px solid var(--rule);font-size:14px;color:var(--mute)}
+.oaRow b{color:var(--ink)}.oaRow b.miss{color:var(--sick)}
+#oaBox{margin-top:10px}.oaIn{display:flex;gap:8px}.oaIn input{flex:1;min-width:0}
 button{font:inherit;font-weight:600;min-height:44px;padding:10px 16px;border-radius:10px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-align:left}
 button:hover{background:var(--panel)}
 button:disabled{cursor:not-allowed;opacity:.55}
@@ -177,6 +180,12 @@ button:disabled{cursor:not-allowed;opacity:.55}
   <section class="card">
     <h2><span class="n">1</span>ผู้ลา</h2>
     <div class="prof"><div><strong id="pvName"></strong><br><span id="pvMeta"></span></div><button type="button" id="profEdit">แก้ไขข้อมูล</button></div>
+    <div class="oaRow"><span>LINE OA HR ของฉัน: <b id="oaShow"></b></span><button type="button" id="oaEdit">ตั้งค่า</button></div>
+    <div id="oaBox" hidden>
+      <label for="oaIn">ID ของ LINE OA HR ที่คุณต้องส่งใบลา</label>
+      <div class="oaIn"><input id="oaIn" placeholder="@abc1234" autocomplete="off" autocapitalize="off" spellcheck="false"><button type="button" id="oaSave">บันทึก</button></div>
+      <p class="hint">ดูได้ที่หน้าโปรไฟล์ของ LINE OA HR ใน LINE (ขึ้นต้นด้วย @) ตั้งครั้งเดียว ระบบจำไว้ให้</p>
+    </div>
   </section>
   <fieldset id="formSet" style="border:0;padding:0;margin:0;min-width:0">
   <section class="card">
@@ -285,7 +294,7 @@ button:disabled{cursor:not-allowed;opacity:.55}
 const CONFIG={
   LIFF_ID:'2012992280-w5SHcRNB',
   GAS_URL:'https://script.google.com/macros/s/AKfycbwV4yVya_EMIYa_MYfP4RfyWedrEFJFKnky-ebeXp6xsu5mG-NJPzKi1fWw8EREhru6Tg/exec',
-  OA_ID:'@handymanauto'      // ทดสอบชั่วคราว — เปลี่ยนเป็น Basic ID ของ LINE OA HR จริงก่อนใช้งาน
+  OA_ID:''      // ค่าสำรอง ถ้าว่าง แต่ละคนตั้ง LINE OA HR ของตัวเองในหน้าแอป
 };
 /* ===================================================== */
 const DEMO=!CONFIG.LIFF_ID||!CONFIG.GAS_URL;
@@ -361,6 +370,7 @@ function mock(action,data){
     if(data.profile.code&&team.some(x=>x.code===data.profile.code&&x.uid!=='me'))return bad('รหัส '+data.profile.code+' อยู่ในรายชื่อทีมแล้ว ให้ยืนยันด้วยรหัสพนักงานและชื่อเล่นแทน');
     if(emp)Object.assign(emp,data.profile);else{emp={...data.profile,uid:'me',lineName:'มิ้นท์ (ตัวอย่าง)',status:'รอแอดมินยืนยัน'};team.push(emp)}save();
   }
+  if(action==='setOa'){if(!emp)return bad('ยังไม่ได้ลงทะเบียนพนักงาน');emp.oa=data.oa||'';save()}
   if(action==='unlink'){if(!isAdm)return bad('เฉพาะแอดมินของทีม');const t=team.find(x=>keyOf(x)===data.key);if(t.uid==='me')return bad('ล้างการผูก LINE ของตัวเองไม่ได้');t.uid='';t.lineName='';save();return wait(adminData())}
   if(action==='admin'){if(!isAdm)return bad('เฉพาะแอดมินของทีม');return wait(adminData())}
   if(action==='setStatus'){
@@ -411,6 +421,7 @@ function apply(d){
   if(S.cal.year!==S.year)loadCal();
   $('gate').hidden=true;$('app').hidden=false;$('bar').hidden=false;
   $('pvName').textContent=S.emp.name+(S.emp.nick?' ('+S.emp.nick+')':'');
+  showOa();
   $('pvMeta').textContent=[S.emp.pos,'แผนก'+S.emp.dept,S.emp.company?'บริษัท '+S.emp.company:'',S.emp.code?'รหัส '+S.emp.code:''].filter(Boolean).join(' · ');
   hist();update();
 }
@@ -443,6 +454,17 @@ function showReg(edit){
   PF.forEach(([i,k])=>$(i).value=S.emp?.[k]||'');$('pName').focus();
 }
 $('profEdit').onclick=()=>showReg(true);
+const myOa=()=>S.emp?.oa||CONFIG.OA_ID||'';
+function showOa(){const o=myOa();$('oaShow').textContent=o||'ยังไม่ได้ตั้ง';$('oaShow').classList.toggle('miss',!o);$('oaEdit').textContent=o?'เปลี่ยน':'ตั้งค่า'}
+function openOa(){$('oaBox').hidden=false;$('oaIn').value=S.emp?.oa||'';$('oaIn').focus()}
+$('oaEdit').onclick=()=>{if($('oaBox').hidden)openOa();else $('oaBox').hidden=true};
+$('oaSave').onclick=async()=>{
+  let oa=$('oaIn').value.trim().replace(/\s+/g,'');if(oa&&oa[0]!=='@')oa='@'+oa;
+  if(oa&&!/^@[0-9a-z._-]{3,30}$/i.test(oa)){toast('ID ต้องขึ้นต้นด้วย @ ตามด้วยตัวอักษรอังกฤษหรือตัวเลข เช่น @abc1234');return}
+  $('oaSave').disabled=true;
+  try{const d=await api('setOa',{oa});apply(d);$('oaBox').hidden=true;toast(oa?'บันทึก LINE OA HR แล้ว':'ล้าง LINE OA HR แล้ว')}catch(e){toast(e.message)}
+  $('oaSave').disabled=false;
+};
 $('regCancel').onclick=()=>apply({emp:S.emp,year:S.year,used:S.used,history:S.hist,lineName:$('lineName').textContent});
 $('regSave').onclick=async()=>{
   const p={};PF.forEach(([i,k])=>p[k]=$(i).value.trim());
@@ -516,7 +538,7 @@ function update(){
   $('submit').textContent=S.busy?'กำลังบันทึก…':S.replaces?'ยืนยันและบันทึกใบใหม่แทน '+S.replaces:'ยืนยันและบันทึกใบลา';
   $('toMgr').classList.toggle('done',S.sent.mgr);$('toHr').classList.toggle('done',S.sent.hr);
   $('stMgr').textContent=S.sent.mgr?'ส่งแล้ว ✓':'เลือกเองได้หลายแชท';
-  $('stHr').textContent=S.sent.hr?'เปิดแชทแล้ว ✓':CONFIG.OA_ID;
+  $('stHr').textContent=S.sent.hr?'เปิดแชทแล้ว ✓':myOa()||'ยังไม่ได้ตั้ง กดเพื่อตั้งค่า';
   $('barTxt').textContent=cx?'ยกเลิก '+S.done.id+' แล้ว · แจ้งทาง LINE':S.done?'บันทึกแล้ว '+S.done.id+' · ส่งต่อทาง LINE':typeName()+' · '+(x.ok?amtTxt(x):'ยังไม่ระบุเวลา')+(S.ok?'':' · ยังกรอกไม่ครบ');
   $('barGo').textContent=S.done?'ไปที่ปุ่มส่ง':'ตรวจและส่ง';
   quota();
@@ -620,7 +642,9 @@ $('toMgr').onclick=async()=>{
   }catch(e){toast('ส่งไม่สำเร็จ: '+e.message)}
 };
 $('toHr').onclick=()=>{
-  const url='https://line.me/R/oaMessage/'+encodeURIComponent(CONFIG.OA_ID)+'/?'+encodeURIComponent(S.msg);
+  const oa=myOa();
+  if(!oa){openOa();$('oaBox').scrollIntoView({behavior:'smooth',block:'center'});toast('ตั้ง ID ของ LINE OA HR ของคุณก่อน แล้วกดปุ่ม 2 อีกครั้ง');return}
+  const url='https://line.me/R/oaMessage/'+encodeURIComponent(oa)+'/?'+encodeURIComponent(S.msg);
   if(DEMO){mark('hr');toast('โหมดสาธิต: ในแอปจริงจะเปิดแชท LINE OA HR พร้อมข้อความ');return}
   liff.openWindow({url,external:false});mark('hr');
 };
