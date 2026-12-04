@@ -219,7 +219,7 @@ button:disabled{cursor:not-allowed;opacity:.55}
       <p class="miss" id="miss" hidden></p>
     </div>
     <div class="send" id="stepSend" hidden>
-      <button type="button" class="go" id="toMgr"><span>1 ส่งหาผู้จัดการ + กลุ่มทีม</span><span class="st" id="stMgr">เลือกได้หลายแชท</span></button>
+      <button type="button" class="go" id="toMgr"><span>1 เลือกแชทที่จะส่ง (ผู้จัดการ / กลุ่ม / เพื่อนคนอื่น)</span><span class="st" id="stMgr">เลือกเองได้หลายแชท</span></button>
       <button type="button" class="go" id="toHr"><span>2 ส่งเข้า LINE OA HR</span><span class="st" id="stHr"></span></button>
       <button type="button" id="copy">คัดลอกข้อความ</button>
       <button type="button" id="replace" hidden>กรอกใบใหม่แทนใบที่ยกเลิก</button>
@@ -478,7 +478,7 @@ function update(){
   $('stepSubmit').hidden=!!S.done;$('stepSend').hidden=!S.done;
   $('submit').textContent=S.busy?'กำลังบันทึก…':S.replaces?'ยืนยันและบันทึกใบใหม่แทน '+S.replaces:'ยืนยันและบันทึกใบลา';
   $('toMgr').classList.toggle('done',S.sent.mgr);$('toHr').classList.toggle('done',S.sent.hr);
-  $('stMgr').textContent=S.sent.mgr?'ส่งแล้ว ✓':'เลือกได้หลายแชท';
+  $('stMgr').textContent=S.sent.mgr?'ส่งแล้ว ✓':'เลือกเองได้หลายแชท';
   $('stHr').textContent=S.sent.hr?'เปิดแชทแล้ว ✓':CONFIG.OA_ID;
   $('barTxt').textContent=cx?'ยกเลิก '+S.done.id+' แล้ว · แจ้งทาง LINE':S.done?'บันทึกแล้ว '+S.done.id+' · ส่งต่อทาง LINE':typeName()+' · '+(x.ok?amtTxt(x):'ยังไม่ระบุเวลา')+(S.ok?'':' · ยังกรอกไม่ครบ');
   $('barGo').textContent=S.done?'ไปที่ปุ่มส่ง':'ตรวจและส่ง';
